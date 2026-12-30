@@ -1,17 +1,35 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nova</title>
 <style>
-:root{--bg:#f6f5fb;--card:#fff;--tx:#1d1b2e;--ac:#6d4aff}@media(prefers-color-scheme:dark){:root{--bg:#12111a;--card:#1e1c2b;--tx:#eeecf8}}
-*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui}
-nav{display:flex;gap:6px;padding:8px;background:var(--card);flex-wrap:wrap;align-items:center}nav b{flex:1}
-button,.btn{border:0;border-radius:10px;padding:7px 12px;background:var(--ac);color:#fff;font:inherit;text-decoration:none}button:disabled{opacity:.5}
-main{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
-.m{max-width:85%;padding:9px 13px;border-radius:14px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}.user{align-self:flex-end;background:var(--ac);color:#fff}
-input,textarea{width:100%;padding:9px;border-radius:10px;border:1px solid #8885;background:var(--card);color:var(--tx);font:inherit}
-iframe.view{flex:1;border:0;background:#fff;border-radius:12px;min-height:60vh}#status{padding:4px 12px;font-size:13px;opacity:.8}
-footer{display:flex;gap:8px;padding:8px}dialog{border:0;border-radius:16px;background:var(--card);color:var(--tx);width:min(440px,94vw);max-height:90vh}
-.row{display:flex;gap:6px;align-items:center}.row span{flex:1;cursor:pointer}
+:root{--bg:#f5f5f7;--card:#ffffffcc;--tx:#1d1d1f;--ac:#0071e3;--y:#f6cf46;--sp:cubic-bezier(.2,.9,.25,1.2)}@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1d1d1fcc;--tx:#f5f5f7;--ac:#2997ff}}
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;flex-direction:column;color:var(--tx);font:15px/1.5 -apple-system,"Segoe UI",system-ui;background:radial-gradient(60% 45% at 20% 0,#6d4aff2e,transparent),radial-gradient(50% 40% at 90% 10%,#f6cf4626,transparent),var(--bg);background-size:140% 140%;animation:aurora 14s ease-in-out infinite alternate}
+nav{display:flex;gap:6px;padding:8px 12px;flex-wrap:wrap;align-items:center;backdrop-filter:saturate(180%) blur(20px)}nav b{flex:1;font-size:17px;letter-spacing:-.02em}#links:empty{display:none}
+button,.btn{border:0;border-radius:99px;padding:7px 14px;background:var(--ac);color:#fff;font:inherit;text-decoration:none;cursor:pointer;transition:transform .35s var(--sp),filter .2s}button:hover,.btn:hover{transform:scale(1.05);filter:brightness(1.1)}button:active{transform:scale(.94)}button:disabled{opacity:.4}
+main{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}main.enter>*{animation:rise .6s var(--sp) both}main.enter>:nth-child(2){animation-delay:.06s}main.enter>:nth-child(3){animation-delay:.12s}
+.m{max-width:min(85%,720px);padding:10px 15px;border-radius:20px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 2px 14px #0001}.user{align-self:flex-end;background:var(--ac);color:#fff}.new{animation:rise .55s var(--sp)}
+input,textarea{width:100%;padding:11px 14px;border-radius:18px;border:1px solid #8884;background:var(--card);color:var(--tx);font:inherit;outline:0;transition:box-shadow .3s}input:focus,textarea:focus{box-shadow:0 0 0 4px #0071e344}
+iframe.view{flex:1;border:0;background:#fff;border-radius:18px;min-height:55vh}#status{text-align:center;font-size:13px;opacity:.7;min-height:20px}footer{display:flex;gap:8px;padding:10px;align-items:center}
+dialog{border:0;border-radius:24px;background:var(--bg);color:var(--tx);width:min(460px,94vw);max-height:90vh}dialog[open]{animation:rise .45s var(--sp)}dialog::backdrop{background:#0007;backdrop-filter:blur(8px)}.row{display:flex;gap:6px;align-items:center}.row span{flex:1;cursor:pointer}
+#av{align-self:center;height:96px;flex:none;cursor:pointer;transition:height .7s var(--sp)}#av.big{height:180px}
+#av *{transform-box:fill-box;transform-origin:center}.body{animation:float 3s ease-in-out infinite}.eye{animation:blink 4s infinite}.wl{transform-origin:100% 0!important}.wr{transform-origin:0 0!important}
+.fx,.face{opacity:0;transition:opacity .3s}[data-mood=idle] .calm,[data-mood=curious] .calm,[data-mood=think] .calm,[data-mood=work] .calm,[data-mood=happy] .joy,[data-mood=done] .joy,[data-mood=sad] .sad,[data-mood=think] .think,[data-mood=work] .work,[data-mood=done] .done,[data-mood=happy] .spark,[data-mood=done] .spark{opacity:1}
+[data-mood=curious] .body{transform:rotate(7deg);animation:none}[data-mood=work] .body{animation:float .7s infinite}[data-mood=work] .wl,[data-mood=work] .wr{animation:flap .3s infinite alternate}[data-mood=happy] .body,[data-mood=done] .body{animation:jump .8s var(--sp) infinite}[data-mood=happy] .wl,[data-mood=done] .wl{animation:flap .4s infinite alternate}
+.think circle{animation:pop 1.2s infinite}.think circle:nth-child(2){animation-delay:.2s}.think circle:nth-child(3){animation-delay:.4s}.work{animation:spin 2s linear infinite}.done path{stroke-dasharray:60;animation:draw 1.2s ease infinite}.spark{animation:pop 1s infinite}
+@keyframes aurora{to{background-position:100% 60%}}@keyframes rise{from{opacity:0;transform:translateY(22px) scale(.96);filter:blur(6px)}}@keyframes float{50%{transform:translateY(-6px)}}@keyframes jump{40%{transform:translateY(-16px)}}@keyframes blink{96%{transform:scaleY(.1)}}@keyframes flap{to{transform:rotate(28deg)}}@keyframes pop{50%{transform:scale(1.5);opacity:.4}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes draw{from{stroke-dashoffset:60}60%,to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <nav><button id="menu">☰</button><b id="title"></b><button id="gear">⚙</button></nav><nav id="tabs"></nav><nav id="links"></nav>
+<svg id="av" viewBox="0 0 200 190" role="img" aria-label="Avatar de Nova"><ellipse cx="100" cy="178" rx="42" ry="6" fill="var(--y)" opacity=".7"/>
+<g class="body"><path class="wl" d="M52 88Q14 82 22 112Q36 134 58 118Z" fill="var(--y)"/><path class="wr" d="M148 88Q186 82 178 112Q164 134 142 118Z" fill="var(--y)"/>
+<ellipse cx="78" cy="160" rx="17" ry="10" fill="#222228"/><ellipse cx="122" cy="160" rx="17" ry="10" fill="#222228"/><ellipse cx="100" cy="100" rx="56" ry="62" fill="#17171c" stroke="#8886"/>
+<path d="M100 40V24" stroke="var(--y)" stroke-width="4"/><path d="M100 10l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="var(--y)"/>
+<g class="face calm" fill="#fff"><circle class="eye" cx="79" cy="84" r="7"/><circle class="eye" cx="121" cy="84" r="7"/></g>
+<g class="face joy" fill="none" stroke="var(--y)" stroke-width="5" stroke-linecap="round"><path d="M70 87q9-13 18 0M112 87q9-13 18 0"/></g>
+<g class="face sad" fill="none" stroke="#9cc8ff" stroke-width="5" stroke-linecap="round"><path d="M70 80l18 8M130 80l-18 8"/></g>
+<path d="M87 98q13-9 26 0q-13 17-26 0" fill="var(--y)"/></g>
+<g class="fx think" fill="var(--y)"><circle cx="155" cy="50" r="4"/><circle cx="170" cy="36" r="6"/><circle cx="185" cy="18" r="8"/></g>
+<g class="fx"></g><g class="fx work" fill="none" stroke="var(--y)"><circle cx="172" cy="40" r="13" stroke-width="8" stroke-dasharray="6 4"/></g>
+<g class="fx done" fill="none" stroke="#30d158" stroke-width="8" stroke-linecap="round"><path d="M154 40l11 12 23-27"/></g>
+<g class="fx spark" stroke="var(--y)" stroke-width="5" stroke-linecap="round"><path d="M22 42l16 10M34 22l9 17M14 64l18 3"/></g></svg>
 <main id="view"></main><div id="status"></div>
 <footer><textarea id="q" rows="2" placeholder="Pídeme algo: crea, cambia, organiza, publica…"></textarea><button id="send">Enviar</button></footer>
 <dialog id="dlg"></dialog>
@@ -26,17 +44,22 @@ const file=(repo,path)=>gh(`/repos/${repo}/contents/${path}`).catch(e=>{if(e.sta
 async function put(repo,path,text){const old=await file(repo,path);await gh(`/repos/${repo}/contents/${path}`,'PUT',{message:'Nova: '+path,content:enc(text),sha:old?.sha})}
 const me=async()=>(await gh('/user')).login;
 
+const apis=()=>JSON.parse(get('apis','[]'));
 async function ai(system,prompt,strong){const errors=[];
- for(const p of strong?['gemini','openrouter','groq']:['groq','gemini','openrouter']){const key=get(p);if(!key)continue;
-  try{let url,head={'Content-Type':'application/json'},body;
-   if(p==='gemini'){url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';head['x-goog-api-key']=key;body={systemInstruction:{parts:[{text:system}]},contents:[{parts:[{text:prompt}]}]}}
-   else{url=p==='groq'?'https://api.groq.com/openai/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions';head.Authorization='Bearer '+key;body={model:p==='groq'?'openai/gpt-oss-20b':'openrouter/free',messages:[{role:'system',content:system},{role:'user',content:prompt}]}}
-   const r=await fetch(url,{method:'POST',headers:head,body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);
+ const chat=(name,key,url,model)=>({name,key,url,model}), gem=chat('gemini',get('gemini'),'','gemini-3.8-flash'),
+ groq=['groq','groq2'].map(k=>chat(k,get(k),'https://api.groq.com/openai/v1','openai/gpt-oss-20b')),
+ mine=apis().map(a=>chat(a.name,a.key,a.url,a.model)), or=chat('openrouter',get('openrouter'),'https://openrouter.ai/api/v1','openrouter/free');
+ for(const p of strong?[gem,...mine,or,...groq]:[...groq,gem,...mine,or]){if(!p.key)continue;
+  try{const g=p.name==='gemini'&&!p.url;
+   const r=await fetch(g?`https://generativelanguage.googleapis.com/v1beta/models/${p.model}:generateContent`:p.url.replace(/\/(chat\/completions)?\/?$/,'')+'/chat/completions',{method:'POST',
+    headers:{'Content-Type':'application/json',...(g?{'x-goog-api-key':p.key}:{Authorization:'Bearer '+p.key})},
+    body:JSON.stringify(g?{systemInstruction:{parts:[{text:system}]},contents:[{parts:[{text:prompt}]}]}:{model:p.model,messages:[{role:'system',content:system},{role:'user',content:prompt}]})});
+   if(!r.ok)throw new Error(r.status);
    const j=await r.json(),c=j.candidates?.[0],o=j.choices?.[0];
    if((c&&c.finishReason!=='STOP')||o?.finish_reason==='length')throw new Error('respuesta cortada');
    const text=c?c.content.parts.map(x=>x.text||'').join(''):o.message.content;if(!text)throw new Error('vacía');return text
-  }catch(e){errors.push(p+': '+e.message)}}
- throw new Error('Ningún modelo respondió. '+(errors.join(' | ')||'Faltan claves en Ajustes.'))}
+  }catch(e){errors.push(p.name+': '+e.message)}}
+ throw new Error('Ningún modelo respondió. '+(errors.join(' | ')||'Añade una clave en ⚙.'))}
 
 // Prueba la web aislada (sin acceso a tus claves) y recoge errores al cargar
 function test(html){return new Promise(done=>{const f=document.createElement('iframe'),errors=[];f.sandbox='allow-scripts';f.style.cssText='position:fixed;left:-999px;width:400px;height:700px';
@@ -51,8 +74,11 @@ function newProject(name,folder='General'){const id=crypto.randomUUID();db[id]={
 const alive=()=>Object.values(db).filter(p=>!p.deleted);
 function project(){if(!db[cur]||db[cur].deleted)cur=alive()[0]?.id||newProject('Mi primer proyecto').id;return db[cur]}
 const touch=p=>{p.updated=Date.now();save();render()};
+let moodTimer,shown,lastTab;
+function mood(m,ms){clearTimeout(moodTimer);document.body.dataset.mood=m;if(ms)moodTimer=setTimeout(()=>mood('idle'),ms)}
+const mind=()=>db._me||={id:'_me',deleted:true,updated:0,memory:[],tasks:[]};
 function say(p,text,role='assistant'){p.chat=[...p.chat,{id:crypto.randomUUID(),ts:Date.now(),role,text}].slice(-60);touch(p)}
-function step(p,text){p.log=[...p.log,new Date().toLocaleTimeString()+' · '+text].slice(-150);$('status').textContent='Nova: '+text;touch(p)}
+function step(p,text){mood(/^Pensando/.test(text)?'think':/Error|Falló/.test(text)?'sad':'work');p.log=[...p.log,new Date().toLocaleTimeString()+' · '+text].slice(-150);$('status').textContent='Nova: '+text;touch(p)}
 
 function bundle(files){let h=files['index.html']||'<p style="font-family:system-ui">Aún no hay index.html</p>';
  const local=s=>files[s.replace(/^\.?\//,'')];
@@ -60,11 +86,14 @@ function bundle(files){let h=files['index.html']||'<p style="font-family:system-
  return h.replace(/<script[^>]*src=["']([^"']+)["'][^>]*><\/script>/g,(m,s)=>local(s)!=null?'<script>'+local(s).replace(/<\/script/g,'<\\/script')+'<\/script>':m)}
 
 function render(){const p=project(),v=$('view');$('title').textContent=p.folder+' / '+p.name;
- $('tabs').replaceChildren(...['Chat','Vista previa','Archivos','Actividad'].map(t=>el('button',t,{disabled:t===tab,onclick:()=>{tab=t;render()}})));
+ $('tabs').replaceChildren(...['Chat','Vista previa','Archivos','Tareas','Actividad'].map(t=>el('button',t,{disabled:t===tab,onclick:()=>{tab=t;render()}})));
  const link=(t,href)=>el('a',t,{href,target:'_blank',className:'btn'});
  $('links').replaceChildren(...(p.repo?[link('Repo','https://github.com/'+p.repo),link('Descargas APK/exe','https://github.com/'+p.repo+'/releases')]:[]),...(p.url?[link('Abrir web',p.url)]:[]),...(p.assets||[]).map(a=>link('⬇ '+a.name,a.url)));
- v.replaceChildren();
- if(tab==='Chat'){(p.chat.length?p.chat:[{role:'assistant',text:'Hola, soy Nova ✨ Dime qué quieres construir. Lo verás en «Vista previa» antes de publicar nada.'}]).forEach(m=>v.append(el('div',m.text,{className:'m '+m.role})));v.scrollTop=v.scrollHeight}
+ v.replaceChildren();v.className=tab!==lastTab?'enter':'';lastTab=tab;$('av').classList.toggle('big',tab==='Chat'&&!p.chat.length);
+ if(tab==='Tareas'){const m=mind(),list=(title,items,icon)=>{v.append(el('b',title));items.forEach((x,i)=>{const r=el('div','',{className:'row m'});r.append(el('span',icon+' '+x),el('button','✓',{onclick:()=>{items.splice(i,1);touch(m)}}));v.append(r)})};
+  list('Pendientes',m.tasks,'○');list('Lo que recuerdo de ti',m.memory,'✦')}
+ if(tab==='Chat'){(p.chat.length?p.chat:[{role:'assistant',text:'Hola, soy Nova ✨ Dime qué quieres construir. Lo verás en «Vista previa» antes de publicar nada.'}]).forEach(m=>v.append(el('div',m.text,{className:'m '+m.role})));const last=p.chat.at(-1)?.id;if(last&&last!==shown){v.lastChild.classList.add('new');shown=last}
+  if(!p.chat.length)['Crea una app de gastos','Recuerda que prefiero tonos oscuros','Organiza mi semana'].forEach(t=>v.append(el('button',t,{onclick:()=>{$('q').value=t;$('send').onclick()}})));v.scrollTop=v.scrollHeight}
  if(tab==='Vista previa')v.append(el('iframe','',{className:'view',sandbox:'allow-scripts',srcdoc:bundle(p.files)}));
  if(tab==='Actividad')p.log.slice().reverse().forEach(l=>v.append(el('div',l)));
  if(tab==='Archivos'){const path=el('input','',{placeholder:'carpeta/archivo.js (o carpeta/)'});
@@ -78,9 +107,11 @@ $('menu').onclick=()=>{const name=el('input','',{placeholder:'Carpeta/Nombre del
  let folder;alive().sort((a,b)=>a.folder.localeCompare(b.folder)||b.updated-a.updated).forEach(p=>{if(p.folder!==folder)list.push(el('b','📁 '+(folder=p.folder)));
   const r=el('div','',{className:'row'});r.append(el('span',(p.id===cur?'● ':'')+p.name,{onclick:()=>{cur=p.id;localStorage.setItem('cur',cur);$('dlg').close();render()}}),el('button','✕',{onclick:()=>{if(confirm('¿Quitar '+p.name+'? El repo de GitHub no se borra.')){p.deleted=true;touch(p);$('menu').onclick()}}}));list.push(r)});
  modal(name,el('button','Nuevo proyecto',{onclick:()=>{const a=name.value.trim().split('/');if(!a[0])return;const n=a.pop();newProject(n,a.join('/')||'General');$('dlg').close();render()}}),...list)};
-$('gear').onclick=()=>{const keys={gh:'Token de GitHub (repo y workflow)',gemini:'Clave de Gemini',groq:'Clave de Groq',openrouter:'Clave de OpenRouter'};
+$('gear').onclick=()=>{const keys={gh:'Token de GitHub (repo y workflow)',gemini:'Clave de Gemini',groq:'Clave de Groq 1',groq2:'Clave de Groq 2',openrouter:'Clave de OpenRouter'};
  const rows=Object.entries(keys).map(([k,t])=>{const l=el('label',t),i=el('input','',{type:'password',value:get(k),onchange:()=>localStorage.setItem(k,i.value.trim())});l.append(i);return l});
- modal(...rows,el('button','Sincronizar ahora',{onclick:()=>sync().catch(e=>alert(e.message))}))};
+ const f=['Nombre','URL base (termina en /v1)','Modelo','Clave'].map((t,i)=>el('input','',{placeholder:t,type:i===3?'password':'text'}));
+ const mine=apis().map((a,i)=>{const r=el('div','',{className:'row'});r.append(el('span',a.name+' · '+a.model),el('button','✕',{onclick:()=>{const l=apis();l.splice(i,1);localStorage.setItem('apis',JSON.stringify(l));$('gear').onclick()}}));return r});
+ modal(...rows,el('b','Otras IAs (compatibles con OpenAI)'),...mine,...f,el('button','Añadir API',{onclick:()=>{const [name,url,model,key]=f.map(i=>i.value.trim());if(!name||!url.startsWith('https://')||!model||!key)return alert('Completa los 4 campos (URL con https).');localStorage.setItem('apis',JSON.stringify([...apis(),{name,url,model,key}]));$('gear').onclick()}}),el('button','Sincronizar ahora',{onclick:()=>sync().catch(e=>alert(e.message))}))};
 
 async function sync(){if(!get('gh'))return;const repo=await me()+'/nova-state';
  try{await gh('/repos/'+repo)}catch(e){if(e.status!==404)throw e;await gh('/user/repos','POST',{name:'nova-state',private:true,auto_init:true})}
@@ -126,17 +157,21 @@ async function code(p,request){const sys='Eres un desarrollador experto. Crea o 
  throw new Error('No logré corregir el error; dejé tus archivos como estaban.')}
 
 async function handle(p,text){step(p,'Pensando el plan');
- const raw=await ai(`Eres Nova, agente cálido y profesional. Proyecto actual: ${p.folder}/${p.name}. Archivos: ${Object.keys(p.files).join(', ')||'ninguno'}. Responde SOLO JSON {"reply":"qué harás","actions":[...]}. Acciones en orden: {"type":"project","name":"","folder":""} crea un proyecto o carpeta de proyectos; {"type":"code","task":"instrucciones completas"}; {"type":"publish"} publica y compila APK y exe, SOLO si el usuario lo pide. Si solo conversa, actions=[].`,p.chat.slice(-8).map(m=>m.role+': '+m.text.slice(0,600)).join('\n'),false);
+ const raw=await ai(`Eres Nova, agente cálido y profesional. Proyecto actual: ${p.folder}/${p.name}. Archivos: ${Object.keys(p.files).join(', ')||'ninguno'}. Fecha: ${new Date().toLocaleString()}. Lo que sabes del usuario: ${mind().memory.join('; ')}. Tareas pendientes: ${mind().tasks.join('; ')}. Eres también su asistente personal: responde en reply. Responde SOLO JSON {"reply":"","emotion":"happy|curious|sad","actions":[...]}. Acciones extra: {"type":"remember","text":""} dato duradero del usuario; {"type":"task","text":""} añade un pendiente; {"type":"done","text":"texto exacto del pendiente"}. Acciones en orden: {"type":"project","name":"","folder":""} crea un proyecto o carpeta de proyectos; {"type":"code","task":"instrucciones completas"}; {"type":"publish"} publica y compila APK y exe, SOLO si el usuario lo pide. Si solo conversa, actions=[].`,p.chat.slice(-8).map(m=>m.role+': '+m.text.slice(0,600)).join('\n'),false);
  let plan;try{plan=JSON.parse(raw.match(/\{[\s\S]*\}/)[0])}catch{return say(p,raw)}
- say(p,plan.reply);
- for(const a of plan.actions||[]){
+ say(p,plan.reply);p.emotion=plan.emotion;
+ for(const a of plan.actions||[]){const m=mind();
+  if(a.type==='remember'&&a.text){m.memory.push(a.text);touch(m)}
+  if(a.type==='task'&&a.text){m.tasks.push(a.text);touch(m)}
+  if(a.type==='done'){m.tasks=m.tasks.filter(t=>t!==a.text);touch(m)}
   if(a.type==='project'){p=newProject(a.name||'Proyecto',a.folder||p.folder);say(p,text,'user')}
   if(a.type==='code'){const n=await code(p,a.task||text);say(p,`He preparado ${n} archivo(s). Míralos en «Vista previa»; si te gusta, dime «publícalo».`)}
   if(a.type==='publish'){if(!get('gh'))throw new Error('Añade tu token de GitHub en ⚙.');if(!p.files['index.html'])throw new Error('Falta index.html.');
    if(confirm('Se publicará en un repositorio PÚBLICO. ¿Continúo?'))await build(p,{...p.files})}}}
 
 $('send').onclick=async()=>{const text=$('q').value.trim();if(!text||busy)return;const p=project();$('q').value='';busy=$('send').disabled=true;say(p,text,'user');
- try{await handle(p,text)}catch(e){say(project(),'No pude completarlo. '+e.message);step(project(),e.message)}
+ try{mood('think');await handle(p,text);mood(project().emotion==='sad'?'sad':project().log.length?'done':'happy',5000)}catch(e){mood('sad',8000);say(project(),'No pude completarlo. '+e.message);step(project(),e.message)}
  await sync().catch(e=>step(project(),'Sincronización pendiente: '+e.message));busy=$('send').disabled=false;$('status').textContent=''};
-render();sync().catch(e=>step(project(),e.message));
+$('q').oninput=()=>{if(!busy)mood('curious',1500)};$('av').onclick=()=>{if(!busy)mood('happy',2500)};
+mood('happy',3000);render();sync().catch(e=>step(project(),e.message));
 </script></html>
