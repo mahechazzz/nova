@@ -1,22 +1,32 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nova</title>
 <style>
-:root{--bg:#f5f5f7;--card:#ffffffcc;--tx:#1d1d1f;--ac:#0071e3;--y:#f6cf46;--sp:cubic-bezier(.2,.9,.25,1.2)}@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1d1d1fcc;--tx:#f5f5f7;--ac:#2997ff}}
-*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;flex-direction:column;color:var(--tx);font:15px/1.5 -apple-system,"Segoe UI",system-ui;background:radial-gradient(60% 45% at 20% 0,#6d4aff2e,transparent),radial-gradient(50% 40% at 90% 10%,#f6cf4626,transparent),var(--bg);background-size:140% 140%;animation:aurora 14s ease-in-out infinite alternate}
-nav{display:flex;gap:6px;padding:8px 12px;flex-wrap:wrap;align-items:center;backdrop-filter:saturate(180%) blur(20px)}nav b{flex:1;font-size:17px;letter-spacing:-.02em}#links:empty{display:none}
-button,.btn{border:0;border-radius:99px;padding:7px 14px;background:var(--ac);color:#fff;font:inherit;text-decoration:none;cursor:pointer;transition:transform .35s var(--sp),filter .2s}button:hover,.btn:hover{transform:scale(1.05);filter:brightness(1.1)}button:active{transform:scale(.94)}button:disabled{opacity:.4}
-main{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}main.enter>*{animation:rise .6s var(--sp) both}main.enter>:nth-child(2){animation-delay:.06s}main.enter>:nth-child(3){animation-delay:.12s}
-.m{max-width:min(85%,720px);padding:10px 15px;border-radius:20px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 2px 14px #0001}.user{align-self:flex-end;background:var(--ac);color:#fff}.new{animation:rise .55s var(--sp)}
-input,textarea{width:100%;padding:11px 14px;border-radius:18px;border:1px solid #8884;background:var(--card);color:var(--tx);font:inherit;outline:0;transition:box-shadow .3s}input:focus,textarea:focus{box-shadow:0 0 0 4px #0071e344}
-iframe.view{flex:1;border:0;background:#fff;border-radius:18px;min-height:55vh}#status{text-align:center;font-size:13px;opacity:.7;min-height:20px}footer{display:flex;gap:8px;padding:10px;align-items:center}
-dialog{border:0;border-radius:24px;background:var(--bg);color:var(--tx);width:min(460px,94vw);max-height:90vh}dialog[open]{animation:rise .45s var(--sp)}dialog::backdrop{background:#0007;backdrop-filter:blur(8px)}.row{display:flex;gap:6px;align-items:center}.row span{flex:1;cursor:pointer}
-#av{align-self:center;height:96px;flex:none;cursor:pointer;transition:height .7s var(--sp)}#av.big{height:180px}
+:root{--bg:#fff;--side:#f7f7f8;--soft:#f1f1f3;--tx:#171719;--mut:#6e6e77;--line:#e4e4e8}@media(prefers-color-scheme:dark){:root{--bg:#1f1f22;--side:#161618;--soft:#2e2e32;--tx:#ececee;--mut:#9d9da6;--line:#3a3a40}}
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;background:var(--bg);color:var(--tx);font:15.5px/1.65 "Segoe UI",system-ui,sans-serif}
+aside{width:260px;flex:none;background:var(--side);padding:12px;display:flex;flex-direction:column;gap:4px;transition:margin .3s}#list{flex:1;overflow:auto}
+#app{flex:1;min-width:0;display:flex;flex-direction:column}nav{display:flex;gap:4px;padding:6px 12px;align-items:center;flex-wrap:wrap}nav b{flex:1;font-weight:600}#links:empty{display:none}
+button,.btn{border:0;background:none;color:var(--tx);font:inherit;font-size:14px;border-radius:10px;padding:7px 11px;cursor:pointer;text-decoration:none;transition:background .2s}button:hover,.btn:hover{background:var(--soft)}button:disabled{opacity:.45}
+aside button{text-align:left;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}button.sel,#tabs button:disabled{background:var(--soft);opacity:1}
+main{flex:1;overflow:auto;padding:20px max(16px,calc(50% - 380px));display:flex;flex-direction:column;gap:20px}main.enter>*{animation:in .4s ease both}
+.m{white-space:pre-wrap;overflow-wrap:anywhere}.user{align-self:flex-end;max-width:80%;background:var(--soft);padding:9px 17px;border-radius:22px}.new{animation:in .4s ease}main>button{align-self:center;border:1px solid var(--line);border-radius:99px}
+h1{text-align:center;font-size:27px;font-weight:600;margin:0}footer{padding:4px max(12px,calc(50% - 390px)) 14px}
+.box{display:flex;flex-wrap:wrap;align-items:center;gap:4px;border:1px solid var(--line);border-radius:26px;padding:8px 10px;box-shadow:0 4px 20px #0000000f;background:var(--bg)}
+.box textarea{order:-1;width:100%;border:0;background:none;resize:none;box-shadow:none}
+input,textarea{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--tx);font:inherit;outline:0}
+.ic{width:36px;height:36px;padding:8px;border-radius:50%}.ic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ic.on{background:var(--tx);color:var(--bg)}
+#send{margin-left:auto;background:var(--tx);color:var(--bg)}iframe.view{flex:1;border:1px solid var(--line);border-radius:14px;background:#fff;min-height:55vh}#status{text-align:center;font-size:13px;color:var(--mut)}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--tx);width:min(460px,94vw);max-height:90vh}dialog::backdrop{background:#0006}.row{display:flex;gap:6px;align-items:center}.row span{flex:1;cursor:pointer}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media(max-width:760px){aside{position:fixed;inset:0 auto 0 0;z-index:5;margin-left:-270px;box-shadow:0 0 40px #0004}body.open aside{margin-left:0}}@media(min-width:761px){body.open aside{margin-left:-260px}}
+#av{align-self:center;height:52px;flex:none;cursor:pointer;transition:height .7s var(--sp)}#av.big{height:140px}
 #av *{transform-box:fill-box;transform-origin:center}.body{animation:float 3s ease-in-out infinite}.eye{animation:blink 4s infinite}.wl{transform-origin:100% 0!important}.wr{transform-origin:0 0!important}
 .fx,.face{opacity:0;transition:opacity .3s}[data-mood=idle] .calm,[data-mood=curious] .calm,[data-mood=think] .calm,[data-mood=work] .calm,[data-mood=happy] .joy,[data-mood=done] .joy,[data-mood=sad] .sad,[data-mood=think] .think,[data-mood=work] .work,[data-mood=done] .done,[data-mood=happy] .spark,[data-mood=done] .spark{opacity:1}
 [data-mood=curious] .body{transform:rotate(7deg);animation:none}[data-mood=work] .body{animation:float .7s infinite}[data-mood=work] .wl,[data-mood=work] .wr{animation:flap .3s infinite alternate}[data-mood=happy] .body,[data-mood=done] .body{animation:jump .8s var(--sp) infinite}[data-mood=happy] .wl,[data-mood=done] .wl{animation:flap .4s infinite alternate}
 .think circle{animation:pop 1.2s infinite}.think circle:nth-child(2){animation-delay:.2s}.think circle:nth-child(3){animation-delay:.4s}.work{animation:spin 2s linear infinite}.done path{stroke-dasharray:60;animation:draw 1.2s ease infinite}.spark{animation:pop 1s infinite}
-@keyframes aurora{to{background-position:100% 60%}}@keyframes rise{from{opacity:0;transform:translateY(22px) scale(.96);filter:blur(6px)}}@keyframes float{50%{transform:translateY(-6px)}}@keyframes jump{40%{transform:translateY(-16px)}}@keyframes blink{96%{transform:scaleY(.1)}}@keyframes flap{to{transform:rotate(28deg)}}@keyframes pop{50%{transform:scale(1.5);opacity:.4}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes draw{from{stroke-dashoffset:60}60%,to{stroke-dashoffset:0}}
+@keyframes float{50%{transform:translateY(-6px)}}@keyframes jump{40%{transform:translateY(-16px)}}@keyframes blink{96%{transform:scaleY(.1)}}@keyframes flap{to{transform:rotate(28deg)}}@keyframes pop{50%{transform:scale(1.5);opacity:.4}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes draw{from{stroke-dashoffset:60}60%,to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
 </style>
+<aside><button id="new">＋ Nuevo chat</button><button id="folders">🗂 Proyectos y carpetas</button><div id="list"></div><button id="cfg">⚙ Ajustes</button></aside><div id="app">
 <nav><button id="menu">☰</button><b id="title"></b><button id="gear">⚙</button></nav><nav id="tabs"></nav><nav id="links"></nav>
 <svg id="av" viewBox="0 0 200 190" role="img" aria-label="Avatar de Nova"><ellipse cx="100" cy="178" rx="42" ry="6" fill="var(--y)" opacity=".7"/>
 <g class="body"><path class="wl" d="M52 88Q14 82 22 112Q36 134 58 118Z" fill="var(--y)"/><path class="wr" d="M148 88Q186 82 178 112Q164 134 142 118Z" fill="var(--y)"/>
@@ -31,8 +41,8 @@ dialog{border:0;border-radius:24px;background:var(--bg);color:var(--tx);width:mi
 <g class="fx done" fill="none" stroke="#30d158" stroke-width="8" stroke-linecap="round"><path d="M154 40l11 12 23-27"/></g>
 <g class="fx spark" stroke="var(--y)" stroke-width="5" stroke-linecap="round"><path d="M22 42l16 10M34 22l9 17M14 64l18 3"/></g></svg>
 <main id="view"></main><div id="status"></div>
-<footer><button id="clip" title="Adjuntar">📎</button><button id="mic" title="Hablar">🎤</button><button id="spk" title="Leer respuestas">🔇</button><input id="up" type="file" accept="image/*,.pdf,.txt,.md,.csv,.json,.js,.py,.html" hidden><textarea id="q" rows="2" placeholder="Pídeme algo: crea, cambia, organiza, publica…"></textarea><button id="send">Enviar</button></footer>
-<dialog id="dlg"></dialog>
+<footer><div class="box"><button class="ic" id="clip" title="Adjuntar" aria-label="Adjuntar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="ic" id="mic" title="Hablar" aria-label="Hablar"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="ic" id="spk" title="Leer respuestas" aria-label="Leer respuestas"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg></button><input id="up" type="file" accept="image/*,.pdf,.txt,.md,.csv,.json,.js,.py,.html" hidden><textarea id="q" rows="1" placeholder="Pregunta lo que quieras"></textarea><button class="ic" id="send" title="Enviar" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></footer>
+</div><dialog id="dlg"></dialog>
 <script>
 const $=id=>document.getElementById(id), get=(k,d='')=>localStorage.getItem(k)||d, sleep=s=>new Promise(r=>setTimeout(r,s*1000));
 const el=(tag,text='',props={})=>Object.assign(document.createElement(tag),{textContent:text},props);
@@ -85,14 +95,14 @@ function bundle(files){let h=files['index.html']||'<p style="font-family:system-
  h=h.replace(/<link[^>]*href=["']([^"']+\.css)["'][^>]*>/g,(m,s)=>local(s)!=null?'<style>'+local(s)+'</style>':m);
  return h.replace(/<script[^>]*src=["']([^"']+)["'][^>]*><\/script>/g,(m,s)=>local(s)!=null?'<script>'+local(s).replace(/<\/script/g,'<\\/script')+'<\/script>':m)}
 
-function render(){const p=project(),v=$('view');$('title').textContent=p.folder+' / '+p.name;
+function render(){const p=project(),v=$('view');$('title').textContent=p.name;$('list').replaceChildren(...alive().sort((a,b)=>b.updated-a.updated).map(x=>el('button',x.name,{className:x.id===cur?'sel':'',onclick:()=>{cur=x.id;localStorage.setItem('cur',cur);tab='Chat';document.body.classList.remove('open');render()}})));
  $('tabs').replaceChildren(...['Chat','Vista previa','Archivos','Tareas','Actividad'].map(t=>el('button',t,{disabled:t===tab,onclick:()=>{tab=t;render()}})));
  const link=(t,href)=>el('a',t,{href,target:'_blank',className:'btn'});
  $('links').replaceChildren(...(p.repo?[link('Repo','https://github.com/'+p.repo),link('Descargas APK/exe','https://github.com/'+p.repo+'/releases')]:[]),...(p.url?[link('Abrir web',p.url)]:[]),...(p.assets||[]).map(a=>link('⬇ '+a.name,a.url)));
  v.replaceChildren();v.className=tab!==lastTab?'enter':'';lastTab=tab;$('av').classList.toggle('big',tab==='Chat'&&!p.chat.length);
  if(tab==='Tareas'){const m=mind(),list=(title,items,icon)=>{v.append(el('b',title));items.forEach((x,i)=>{const r=el('div','',{className:'row m'});r.append(el('span',icon+' '+x),el('button','✓',{onclick:()=>{items.splice(i,1);touch(m)}}));v.append(r)})};
   list('Pendientes',m.tasks,'○');v.append(el('b','Recordatorios'));(m.reminders||[]).forEach((x,i)=>{const r=el('div','',{className:'row m'});r.append(el('span','⏰ '+x.text+' · '+new Date(x.at).toLocaleString()),el('button','✕',{onclick:()=>{m.reminders.splice(i,1);touch(m);schedule()}}));v.append(r)});list('Lo que recuerdo de ti',m.memory,'✦')}
- if(tab==='Chat'){(p.chat.length?p.chat:[{role:'assistant',text:'Hola, soy Nova ✨ Dime qué quieres construir. Lo verás en «Vista previa» antes de publicar nada.'}]).forEach(m=>v.append(el('div',m.text,{className:'m '+m.role})));const last=p.chat.at(-1)?.id;if(last&&last!==shown){v.lastChild.classList.add('new');shown=last}
+ if(tab==='Chat'){(p.chat.length?p.chat:(v.append(el('h1','¿En qué te ayudo hoy?')),[])).forEach(m=>v.append(el('div',m.text,{className:'m '+m.role})));const last=p.chat.at(-1)?.id;if(last&&last!==shown){v.lastChild.classList.add('new');shown=last}
   if(!p.chat.length)['Crea una app de gastos','Recuerda que prefiero tonos oscuros','Organiza mi día','Ayúdame a estudiar'].forEach(t=>v.append(el('button',t,{onclick:()=>{$('q').value=t;$('send').onclick()}})));v.scrollTop=v.scrollHeight}
  if(tab==='Vista previa')v.append(el('iframe','',{className:'view',sandbox:'allow-scripts',srcdoc:bundle(p.files)}));
  if(tab==='Actividad')p.log.slice().reverse().forEach(l=>v.append(el('div',l)));
@@ -103,9 +113,9 @@ const snapshot=p=>{p.versions=[...p.versions,{...p.files}].slice(-5)};
 function modal(...nodes){$('dlg').replaceChildren(...nodes,el('button','Cerrar',{onclick:()=>$('dlg').close()}));if(!$('dlg').open)$('dlg').showModal()}
 function edit(p,n){const t=el('textarea',p.files[n],{rows:18});modal(el('b',n),t,el('button','Guardar',{onclick:()=>{snapshot(p);p.files[n]=t.value;touch(p);$('dlg').close()}}))}
 
-$('menu').onclick=()=>{const name=el('input','',{placeholder:'Carpeta/Nombre del proyecto'}),list=[];
+const folders=()=>{const name=el('input','',{placeholder:'Carpeta/Nombre del proyecto'}),list=[];
  let folder;alive().sort((a,b)=>a.folder.localeCompare(b.folder)||b.updated-a.updated).forEach(p=>{if(p.folder!==folder)list.push(el('b','📁 '+(folder=p.folder)));
-  const r=el('div','',{className:'row'});r.append(el('span',(p.id===cur?'● ':'')+p.name,{onclick:()=>{cur=p.id;localStorage.setItem('cur',cur);$('dlg').close();render()}}),el('button','✕',{onclick:()=>{if(confirm('¿Quitar '+p.name+'? El repo de GitHub no se borra.')){p.deleted=true;touch(p);$('menu').onclick()}}}));list.push(r)});
+  const r=el('div','',{className:'row'});r.append(el('span',(p.id===cur?'● ':'')+p.name,{onclick:()=>{cur=p.id;localStorage.setItem('cur',cur);$('dlg').close();render()}}),el('button','✕',{onclick:()=>{if(confirm('¿Quitar '+p.name+'? El repo de GitHub no se borra.')){p.deleted=true;touch(p);folders()}}}));list.push(r)});
  modal(name,el('button','Nuevo proyecto',{onclick:()=>{const a=name.value.trim().split('/');if(!a[0])return;const n=a.pop();newProject(n,a.join('/')||'General');$('dlg').close();render()}}),...list)};
 $('gear').onclick=()=>{const keys={gh:'Token de GitHub (repo y workflow)',gemini:'Clave de Gemini',groq:'Clave de Groq 1',groq2:'Clave de Groq 2',openrouter:'Clave de OpenRouter'};
  const rows=Object.entries(keys).map(([k,t])=>{const l=el('label',t),i=el('input','',{type:'password',value:get(k),onchange:()=>localStorage.setItem(k,i.value.trim())});l.append(i);return l});
@@ -180,17 +190,17 @@ async function schedule(){const n=native();if(!n)return;const L=n.LocalNotificat
  const next=reminders().filter(r=>r.at>Date.now());if(next.length)await L.schedule({notifications:next.map(r=>({id:r.id,title:'Nova ✨',body:r.text,schedule:{at:new Date(r.at),allowWhileIdle:true}}))})}
 setInterval(()=>{const fired=JSON.parse(get('fired','[]'));for(const r of reminders())if(r.at<=Date.now()&&r.at>Date.now()-864e5&&!fired.includes(r.id)){fired.push(r.id);localStorage.setItem('fired',JSON.stringify(fired));
  if(!native()&&window.Notification)new Notification('Nova ✨',{body:r.text});say(project(),'⏰ ¡Recordatorio! '+r.text);mood('happy',6000)}},15000);
-let voice=get('voice')==='1';const icon=()=>$('spk').textContent=voice?'🔊':'🔇';icon();
+let voice=get('voice')==='1';const icon=()=>$('spk').classList.toggle('on',voice);icon();
 $('spk').onclick=()=>{voice=!voice;localStorage.setItem('voice',voice?'1':'0');icon()};
 function speak(text){if(!voice)return;const n=native();if(n)n.TextToSpeech.speak({text,lang:'es-ES'}).catch(()=>{});else speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text),{lang:'es-ES'}))}
 let rec;$('mic').onclick=async()=>{const key=get('groq')||get('groq2');if(rec){rec.stop();return}
  if(!key)return alert('La voz necesita una clave de Groq en ⚙.');
  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>parts.push(e.data);
-  rec.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());rec=null;$('mic').textContent='🎤';
+  rec.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());rec=null;$('mic').classList.remove('on');
    const form=new FormData();form.append('file',new Blob(parts,{type:'audio/webm'}),'voz.webm');form.append('model','whisper-large-v3-turbo');form.append('language','es');
    const r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+key},body:form});
    if(!r.ok)return alert('No pude transcribir: '+r.status);$('q').value=(await r.json()).text;$('send').onclick()};
-  rec.start();$('mic').textContent='⏹';mood('curious')}catch(e){rec=null;alert('No pude usar el micrófono: '+e.message)}};
+  rec.start();$('mic').classList.add('on');mood('curious')}catch(e){rec=null;alert('No pude usar el micrófono: '+e.message)}};
 let att;$('clip').onclick=()=>$('up').click();
 $('up').onchange=()=>{const f=$('up').files[0];$('up').value='';if(!f)return;if(f.size>8e6)return alert('Máximo 8 MB.');
  const binary=/^image\/|pdf$/.test(f.type),r=new FileReader();r.onload=()=>{att={name:f.name,mime:f.type,binary,data:binary?r.result.split(',')[1]:r.result.slice(0,20000)};$('status').textContent='📎 '+f.name+' listo: escribe qué hago con él'};
@@ -203,7 +213,10 @@ async function search(query){for(const k of ['groq','groq2']){if(!get(k))continu
   if(r.ok){const t=(await r.json()).choices[0].message.content;if(t)return t}}
  return gemini({contents:[{parts:[{text:query}]}],tools:[{google_search:{}}]})}
 
-$('send').onclick=async()=>{const text=$('q').value.trim();if(!text||busy)return;const p=project();$('q').value='';busy=$('send').disabled=true;say(p,text,'user');
+$('menu').onclick=()=>document.body.classList.toggle('open');$('folders').onclick=folders;$('cfg').onclick=()=>$('gear').onclick();
+$('new').onclick=()=>{newProject('Chat nuevo');tab='Chat';document.body.classList.remove('open');render()};
+$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('send').onclick()}};
+$('send').onclick=async()=>{const text=$('q').value.trim();if(!text||busy)return;const p=project();$('q').value='';busy=$('send').disabled=true;if(p.name==='Chat nuevo')p.name=text.slice(0,32);say(p,text,'user');
  try{mood('think');await handle(p,text);mood(project().emotion==='sad'?'sad':project().log.length?'done':'happy',5000)}catch(e){mood('sad',8000);say(project(),'No pude completarlo. '+e.message);step(project(),e.message)}
  await sync().catch(e=>step(project(),'Sincronización pendiente: '+e.message));busy=$('send').disabled=false;$('status').textContent=''};
 $('q').oninput=()=>{if(!busy)mood('curious',1500)};$('av').onclick=()=>{if(!busy)mood('happy',2500)};
