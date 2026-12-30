@@ -1,0 +1,142 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nova</title>
+<style>
+:root{--bg:#f6f5fb;--card:#fff;--tx:#1d1b2e;--ac:#6d4aff}@media(prefers-color-scheme:dark){:root{--bg:#12111a;--card:#1e1c2b;--tx:#eeecf8}}
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui}
+nav{display:flex;gap:6px;padding:8px;background:var(--card);flex-wrap:wrap;align-items:center}nav b{flex:1}
+button,.btn{border:0;border-radius:10px;padding:7px 12px;background:var(--ac);color:#fff;font:inherit;text-decoration:none}button:disabled{opacity:.5}
+main{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:85%;padding:9px 13px;border-radius:14px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}.user{align-self:flex-end;background:var(--ac);color:#fff}
+input,textarea{width:100%;padding:9px;border-radius:10px;border:1px solid #8885;background:var(--card);color:var(--tx);font:inherit}
+iframe.view{flex:1;border:0;background:#fff;border-radius:12px;min-height:60vh}#status{padding:4px 12px;font-size:13px;opacity:.8}
+footer{display:flex;gap:8px;padding:8px}dialog{border:0;border-radius:16px;background:var(--card);color:var(--tx);width:min(440px,94vw);max-height:90vh}
+.row{display:flex;gap:6px;align-items:center}.row span{flex:1;cursor:pointer}
+</style>
+<nav><button id="menu">☰</button><b id="title"></b><button id="gear">⚙</button></nav><nav id="tabs"></nav><nav id="links"></nav>
+<main id="view"></main><div id="status"></div>
+<footer><textarea id="q" rows="2" placeholder="Pídeme algo: crea, cambia, organiza, publica…"></textarea><button id="send">Enviar</button></footer>
+<dialog id="dlg"></dialog>
+<script>
+const $=id=>document.getElementById(id), get=(k,d='')=>localStorage.getItem(k)||d, sleep=s=>new Promise(r=>setTimeout(r,s*1000));
+const el=(tag,text='',props={})=>Object.assign(document.createElement(tag),{textContent:text},props);
+async function gh(path,method='GET',body){const r=await fetch('https://api.github.com'+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+get('gh'),Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
+ const t=await r.text();if(!r.ok)throw Object.assign(new Error('GitHub '+r.status+': '+t.slice(0,200)),{status:r.status});return t?JSON.parse(t):{}}
+const enc=s=>btoa(Array.from(new TextEncoder().encode(s),b=>String.fromCharCode(b)).join(''));
+const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+const file=(repo,path)=>gh(`/repos/${repo}/contents/${path}`).catch(e=>{if(e.status!==404)throw e});
+async function put(repo,path,text){const old=await file(repo,path);await gh(`/repos/${repo}/contents/${path}`,'PUT',{message:'Nova: '+path,content:enc(text),sha:old?.sha})}
+const me=async()=>(await gh('/user')).login;
+
+async function ai(system,prompt,strong){const errors=[];
+ for(const p of strong?['gemini','openrouter','groq']:['groq','gemini','openrouter']){const key=get(p);if(!key)continue;
+  try{let url,head={'Content-Type':'application/json'},body;
+   if(p==='gemini'){url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';head['x-goog-api-key']=key;body={systemInstruction:{parts:[{text:system}]},contents:[{parts:[{text:prompt}]}]}}
+   else{url=p==='groq'?'https://api.groq.com/openai/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions';head.Authorization='Bearer '+key;body={model:p==='groq'?'openai/gpt-oss-20b':'openrouter/free',messages:[{role:'system',content:system},{role:'user',content:prompt}]}}
+   const r=await fetch(url,{method:'POST',headers:head,body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);
+   const j=await r.json(),c=j.candidates?.[0],o=j.choices?.[0];
+   if((c&&c.finishReason!=='STOP')||o?.finish_reason==='length')throw new Error('respuesta cortada');
+   const text=c?c.content.parts.map(x=>x.text||'').join(''):o.message.content;if(!text)throw new Error('vacía');return text
+  }catch(e){errors.push(p+': '+e.message)}}
+ throw new Error('Ningún modelo respondió. '+(errors.join(' | ')||'Faltan claves en Ajustes.'))}
+
+// Prueba la web aislada (sin acceso a tus claves) y recoge errores al cargar
+function test(html){return new Promise(done=>{const f=document.createElement('iframe'),errors=[];f.sandbox='allow-scripts';f.style.cssText='position:fixed;left:-999px;width:400px;height:700px';
+ const probe='<script>onerror=(m,s,l)=>parent.postMessage(m+" (línea "+l+")","*");onunhandledrejection=e=>parent.postMessage(String(e.reason),"*");try{localStorage}catch{const d={};Object.defineProperty(window,"localStorage",{value:{getItem:k=>d[k]??null,setItem:(k,v)=>d[k]=String(v),removeItem:k=>delete d[k]}})}<\/script>';
+ const hear=e=>{if(e.source===f.contentWindow)errors.push(String(e.data))};addEventListener('message',hear);f.srcdoc=probe+html;document.body.append(f);
+ setTimeout(()=>{removeEventListener('message',hear);f.remove();done(errors.slice(0,5))},3000)})}
+
+
+let db=JSON.parse(get('db','{}')), cur=get('cur'), tab='Chat', busy=false;
+const save=()=>localStorage.setItem('db',JSON.stringify(db));
+function newProject(name,folder='General'){const id=crypto.randomUUID();db[id]={id,name,folder,files:{},chat:[],log:[],versions:[],updated:Date.now()};cur=id;localStorage.setItem('cur',id);save();return db[id]}
+const alive=()=>Object.values(db).filter(p=>!p.deleted);
+function project(){if(!db[cur]||db[cur].deleted)cur=alive()[0]?.id||newProject('Mi primer proyecto').id;return db[cur]}
+const touch=p=>{p.updated=Date.now();save();render()};
+function say(p,text,role='assistant'){p.chat=[...p.chat,{id:crypto.randomUUID(),ts:Date.now(),role,text}].slice(-60);touch(p)}
+function step(p,text){p.log=[...p.log,new Date().toLocaleTimeString()+' · '+text].slice(-150);$('status').textContent='Nova: '+text;touch(p)}
+
+function bundle(files){let h=files['index.html']||'<p style="font-family:system-ui">Aún no hay index.html</p>';
+ const local=s=>files[s.replace(/^\.?\//,'')];
+ h=h.replace(/<link[^>]*href=["']([^"']+\.css)["'][^>]*>/g,(m,s)=>local(s)!=null?'<style>'+local(s)+'</style>':m);
+ return h.replace(/<script[^>]*src=["']([^"']+)["'][^>]*><\/script>/g,(m,s)=>local(s)!=null?'<script>'+local(s).replace(/<\/script/g,'<\\/script')+'<\/script>':m)}
+
+function render(){const p=project(),v=$('view');$('title').textContent=p.folder+' / '+p.name;
+ $('tabs').replaceChildren(...['Chat','Vista previa','Archivos','Actividad'].map(t=>el('button',t,{disabled:t===tab,onclick:()=>{tab=t;render()}})));
+ const link=(t,href)=>el('a',t,{href,target:'_blank',className:'btn'});
+ $('links').replaceChildren(...(p.repo?[link('Repo','https://github.com/'+p.repo),link('Descargas APK/exe','https://github.com/'+p.repo+'/releases')]:[]),...(p.url?[link('Abrir web',p.url)]:[]),...(p.assets||[]).map(a=>link('⬇ '+a.name,a.url)));
+ v.replaceChildren();
+ if(tab==='Chat'){(p.chat.length?p.chat:[{role:'assistant',text:'Hola, soy Nova ✨ Dime qué quieres construir. Lo verás en «Vista previa» antes de publicar nada.'}]).forEach(m=>v.append(el('div',m.text,{className:'m '+m.role})));v.scrollTop=v.scrollHeight}
+ if(tab==='Vista previa')v.append(el('iframe','',{className:'view',sandbox:'allow-scripts',srcdoc:bundle(p.files)}));
+ if(tab==='Actividad')p.log.slice().reverse().forEach(l=>v.append(el('div',l)));
+ if(tab==='Archivos'){const path=el('input','',{placeholder:'carpeta/archivo.js (o carpeta/)'});
+  v.append(path,el('button','Crear',{onclick:()=>{let n=path.value.trim();if(!n)return;if(n.endsWith('/'))n+='.gitkeep';p.files[n]??='';touch(p)}}),el('button','Deshacer último cambio',{disabled:!p.versions.length,onclick:()=>{p.files=p.versions.pop();touch(p)}}));
+  Object.keys(p.files).sort().forEach(n=>{const r=el('div','',{className:'row'});r.append(el('span','📄 '+n,{onclick:()=>edit(p,n)}),el('button','✕',{onclick:()=>{if(confirm('¿Borrar '+n+'?')){snapshot(p);delete p.files[n];touch(p)}}}));v.append(r)})}}
+const snapshot=p=>{p.versions=[...p.versions,{...p.files}].slice(-5)};
+function modal(...nodes){$('dlg').replaceChildren(...nodes,el('button','Cerrar',{onclick:()=>$('dlg').close()}));if(!$('dlg').open)$('dlg').showModal()}
+function edit(p,n){const t=el('textarea',p.files[n],{rows:18});modal(el('b',n),t,el('button','Guardar',{onclick:()=>{snapshot(p);p.files[n]=t.value;touch(p);$('dlg').close()}}))}
+
+$('menu').onclick=()=>{const name=el('input','',{placeholder:'Carpeta/Nombre del proyecto'}),list=[];
+ let folder;alive().sort((a,b)=>a.folder.localeCompare(b.folder)||b.updated-a.updated).forEach(p=>{if(p.folder!==folder)list.push(el('b','📁 '+(folder=p.folder)));
+  const r=el('div','',{className:'row'});r.append(el('span',(p.id===cur?'● ':'')+p.name,{onclick:()=>{cur=p.id;localStorage.setItem('cur',cur);$('dlg').close();render()}}),el('button','✕',{onclick:()=>{if(confirm('¿Quitar '+p.name+'? El repo de GitHub no se borra.')){p.deleted=true;touch(p);$('menu').onclick()}}}));list.push(r)});
+ modal(name,el('button','Nuevo proyecto',{onclick:()=>{const a=name.value.trim().split('/');if(!a[0])return;const n=a.pop();newProject(n,a.join('/')||'General');$('dlg').close();render()}}),...list)};
+$('gear').onclick=()=>{const keys={gh:'Token de GitHub (repo y workflow)',gemini:'Clave de Gemini',groq:'Clave de Groq',openrouter:'Clave de OpenRouter'};
+ const rows=Object.entries(keys).map(([k,t])=>{const l=el('label',t),i=el('input','',{type:'password',value:get(k),onchange:()=>localStorage.setItem(k,i.value.trim())});l.append(i);return l});
+ modal(...rows,el('button','Sincronizar ahora',{onclick:()=>sync().catch(e=>alert(e.message))}))};
+
+async function sync(){if(!get('gh'))return;const repo=await me()+'/nova-state';
+ try{await gh('/repos/'+repo)}catch(e){if(e.status!==404)throw e;await gh('/user/repos','POST',{name:'nova-state',private:true,auto_init:true})}
+ const r=await fetch(`https://api.github.com/repos/${repo}/contents/projects.json`,{cache:'no-store',headers:{Authorization:'Bearer '+get('gh'),Accept:'application/vnd.github.raw+json'}});
+ if(!r.ok&&r.status!==404)throw new Error('Sync '+r.status);
+ const remote=r.ok?await r.json():{};
+ for(const [id,x] of Object.entries(remote))if(!db[id]||x.updated>db[id].updated)db[id]={...x,versions:db[id]?.versions||[]};
+ save();render();const out=JSON.stringify(Object.fromEntries(Object.entries(db).map(([id,x])=>[id,{...x,versions:[]}])));
+ if(out!==JSON.stringify(remote))await put(repo,'projects.json',out)}
+
+async function build(p,files){const user=await me(),kit=await file(user+'/nova','.github/workflows/build.yml');
+ if(!kit)throw new Error('No encuentro build.yml en tu repo "nova".');
+ if(!p.repo){const slug=p.name.normalize('NFD').replace(/[^\w ]/g,'').trim().replace(/ +/g,'-').toLowerCase()||'app';
+  step(p,'Creando el repositorio');p.repo=(await gh('/user/repos','POST',{name:slug+'-'+p.id.slice(0,4),auto_init:true})).full_name;touch(p)}
+ if(!await gh(`/repos/${p.repo}/pages`).catch(()=>null))await gh(`/repos/${p.repo}/pages`,'POST',{build_type:'workflow'});
+ await put(p.repo,'.github/workflows/build.yml',dec(kit.content));
+ for(const [n,text] of Object.entries(files)){step(p,'Subiendo '+n);await put(p.repo,'www/'+n,text)}
+ for(const n of (p.published||[]).filter(n=>!(n in files))){const old=await file(p.repo,'www/'+n);if(old)await gh(`/repos/${p.repo}/contents/www/${n}`,'DELETE',{message:'borrar '+n,sha:old.sha})}
+ p.published=Object.keys(files);p.assets=[];
+ const url=`/repos/${p.repo}/actions/workflows/build.yml`,last=(await gh(url+'/runs?per_page=1').catch(()=>null))?.workflow_runs[0]?.id||0;
+ for(let i=0;;i++){try{await gh(url+'/dispatches','POST',{ref:(await gh('/repos/'+p.repo)).default_branch});break}catch(e){if(i>5)throw e;await sleep(5)}}
+ step(p,'Compilación iniciada');let retried=false,seen='';
+ for(let i=0;i<240;i++){await sleep(15);const run=(await gh(url+'/runs?per_page=1')).workflow_runs[0];if(!run||run.id<=last)continue;
+  const jobs=(await gh(`/repos/${p.repo}/actions/runs/${run.id}/jobs`)).jobs;
+  const now=jobs.map(j=>j.name+': '+(j.conclusion||j.steps?.find(s=>s.status==='in_progress')?.name||j.status)).join(' | ');if(now&&now!==seen)step(p,seen=now);
+  if(run.status!=='completed')continue;
+  if(run.conclusion==='success'){p.url=`https://${user}.github.io/${p.repo.split('/')[1]}/`;
+   p.assets=(await gh(`/repos/${p.repo}/releases/latest`)).assets.map(a=>({name:a.name,url:a.browser_download_url}));
+   return say(p,`¡Listo! 🎉\nWeb: ${p.url}\nRepo: https://github.com/${p.repo}\nLos botones de arriba descargan el APK y el .exe.`)}
+  if(!retried){retried=true;step(p,'Falló un paso; reintento');await gh(`/repos/${p.repo}/actions/runs/${run.id}/rerun-failed-jobs`,'POST');await sleep(20);continue}
+  const job=jobs.find(j=>j.conclusion==='failure'),notes=job?await gh(`/repos/${p.repo}/check-runs/${job.id}/annotations`):[];
+  return say(p,await ai('Explica en español, breve, este fallo y cómo resolverlo.',notes.map(n=>n.message).join('\n').slice(-3000)||run.conclusion,true)+'\n'+run.html_url)}
+ say(p,'La compilación sigue en curso: '+url.replace('/repos/','https://github.com/'))}
+
+async function code(p,request){const sys='Eres un desarrollador experto. Crea o cambia una web estática con index.html y, si conviene, carpetas css/ y js/ (scripts clásicos, sin módulos ni fetch local). Diseño cuidado y adaptable. Devuelve cada archivo nuevo o cambiado COMPLETO así:\n=== FILE: ruta ===\ncontenido\n=== END ===';
+ let files={...p.files},prompt=`${request}\nArchivos actuales:\n${JSON.stringify(files)}`;
+ for(let i=0;i<4;i++){step(p,i?'Corrigiendo errores, intento '+i:'Escribiendo el código');const out=await ai(sys,prompt,true);
+  const found=[...out.matchAll(/=== FILE: (.+?) ===\n([\s\S]*?)\n=== END ===/g)];if(!found.length)throw new Error('El modelo no devolvió archivos.');
+  for(const [,n,text] of found){const path=n.trim().replace(/^[./]+(?=\w)/,'');if(!path.startsWith('.github'))files[path]=text}
+  step(p,'Probando en la vista previa');const errors=await test(bundle(files));
+  if(!errors.length){snapshot(p);p.files=files;touch(p);return found.length}
+  step(p,'Error detectado: '+errors[0]);prompt=`${request}\nCorrige: ${errors.join('; ')}\nArchivos:\n${JSON.stringify(files)}`}
+ throw new Error('No logré corregir el error; dejé tus archivos como estaban.')}
+
+async function handle(p,text){step(p,'Pensando el plan');
+ const raw=await ai(`Eres Nova, agente cálido y profesional. Proyecto actual: ${p.folder}/${p.name}. Archivos: ${Object.keys(p.files).join(', ')||'ninguno'}. Responde SOLO JSON {"reply":"qué harás","actions":[...]}. Acciones en orden: {"type":"project","name":"","folder":""} crea un proyecto o carpeta de proyectos; {"type":"code","task":"instrucciones completas"}; {"type":"publish"} publica y compila APK y exe, SOLO si el usuario lo pide. Si solo conversa, actions=[].`,p.chat.slice(-8).map(m=>m.role+': '+m.text.slice(0,600)).join('\n'),false);
+ let plan;try{plan=JSON.parse(raw.match(/\{[\s\S]*\}/)[0])}catch{return say(p,raw)}
+ say(p,plan.reply);
+ for(const a of plan.actions||[]){
+  if(a.type==='project'){p=newProject(a.name||'Proyecto',a.folder||p.folder);say(p,text,'user')}
+  if(a.type==='code'){const n=await code(p,a.task||text);say(p,`He preparado ${n} archivo(s). Míralos en «Vista previa»; si te gusta, dime «publícalo».`)}
+  if(a.type==='publish'){if(!get('gh'))throw new Error('Añade tu token de GitHub en ⚙.');if(!p.files['index.html'])throw new Error('Falta index.html.');
+   if(confirm('Se publicará en un repositorio PÚBLICO. ¿Continúo?'))await build(p,{...p.files})}}}
+
+$('send').onclick=async()=>{const text=$('q').value.trim();if(!text||busy)return;const p=project();$('q').value='';busy=$('send').disabled=true;say(p,text,'user');
+ try{await handle(p,text)}catch(e){say(project(),'No pude completarlo. '+e.message);step(project(),e.message)}
+ await sync().catch(e=>step(project(),'Sincronización pendiente: '+e.message));busy=$('send').disabled=false;$('status').textContent=''};
+render();sync().catch(e=>step(project(),e.message));
+</script></html>
