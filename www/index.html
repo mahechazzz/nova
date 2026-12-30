@@ -116,7 +116,7 @@ function drawPanel(){$('panel').classList.toggle('on',panel);if(!panel){pkey='';
  names.forEach(n=>c.append(el('button',n,{className:n===pfile?'sel':'',onclick:()=>{pfile=n;drawPanel()}})));b.append(c);
  if(pfile)b.append(codeBox(pfile,p.files[pfile]),el('a','⬇ Descargar',{className:'btn',download:pfile.split('/').pop(),href:URL.createObjectURL(new Blob([p.files[pfile]]))}),el('button','Editar',{onclick:()=>edit(p,pfile)}))}
 function render(){drawPanel();const p=project(),v=$('view');$('title').textContent=p.name;$('list').replaceChildren(...alive().sort((a,b)=>b.updated-a.updated).map(x=>el('button',x.name,{className:x.id===cur?'sel':'',onclick:()=>{cur=x.id;localStorage.setItem('cur',cur);tab='Chat';document.body.classList.remove('open');render()}})));
- $('tabs').replaceChildren(...['Chat','Archivos','Tareas','Actividad'].map(t=>el('button',t,{disabled:t===tab,onclick:()=>{tab=t;render()}})));
+ $('tabs').replaceChildren(...['Chat','Hoy','Archivos','Tareas','Actividad'].map(t=>el('button',t,{disabled:t===tab,onclick:()=>{tab=t;render()}})));
  const link=(t,href)=>el('a',t,{href,target:'_blank',className:'btn'});
  $('links').replaceChildren(...(p.repo?[link('Repo','https://github.com/'+p.repo),link('Descargas APK/exe','https://github.com/'+p.repo+'/releases')]:[]),...(p.url?[link('Abrir web',p.url)]:[]),...(p.assets||[]).map(a=>link('⬇ '+a.name,a.url)));
  v.replaceChildren();v.className=tab!==lastTab?'enter':'';lastTab=tab;$('av').classList.toggle('big',tab==='Chat'&&!p.chat.length);
@@ -212,6 +212,39 @@ Responde en texto normal y breve. No escribas el código de apps en tu respuesta
   if(type==='TASK'&&x){m.tasks.push(x);touch(m)}
   if(type==='DONE'){m.tasks=m.tasks.filter(t=>t!==x);touch(m)}}}
 
+const native=()=>window.Capacitor?.isNativePlatform?.()&&Capacitor.Plugins;
+const reminders=()=>mind().reminders||=[];
+async function schedule(){const n=native();if(!n)return;const L=n.LocalNotifications;await L.requestPermissions();
+ const old=await L.getPending();if(old.notifications.length)await L.cancel(old);
+ const next=reminders().filter(r=>r.at>Date.now());if(next.length)await L.schedule({notifications:next.map(r=>({id:r.id,title:'Nova ✨',body:r.text,schedule:{at:new Date(r.at),allowWhileIdle:true}}))})}
+setInterval(()=>{const fired=JSON.parse(get('fired','[]'));for(const r of reminders())if(r.at<=Date.now()&&r.at>Date.now()-864e5&&!fired.includes(r.id)){fired.push(r.id);localStorage.setItem('fired',JSON.stringify(fired));
+ if(!native()&&window.Notification)new Notification('Nova ✨',{body:r.text});say(project(),'⏰ ¡Recordatorio! '+r.text);mood('happy',6000)}},15000);
+let voice=get('voice')==='1';const icon=()=>$('spk').classList.toggle('on',voice);icon();
+$('spk').onclick=()=>{voice=!voice;localStorage.setItem('voice',voice?'1':'0');icon()};
+function speak(text){if(!voice)return;const n=native();if(n)n.TextToSpeech.speak({text,lang:'es-ES'}).catch(()=>{});else speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text),{lang:'es-ES'}))}
+let rec;$('mic').onclick=async()=>{const key=get('groq')||get('groq2');if(rec){rec.stop();return}
+ if(!key)return alert('La voz necesita una clave de Groq en ⚙.');
+ try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>parts.push(e.data);
+  rec.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());rec=null;$('mic').classList.remove('on');
+   const form=new FormData();form.append('file',new Blob(parts,{type:'audio/webm'}),'voz.webm');form.append('model','whisper-large-v3-turbo');form.append('language','es');
+   const r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+key},body:form});
+   if(!r.ok)return alert('No pude transcribir: '+r.status);$('q').value=(await r.json()).text;$('send').onclick()};
+  rec.start();$('mic').classList.add('on');mood('curious')}catch(e){rec=null;alert('No pude usar el micrófono: '+e.message)}};
+let att;$('clip').onclick=()=>$('up').click();
+$('up').onchange=()=>{const f=$('up').files[0];$('up').value='';if(!f)return;if(f.size>8e6)return alert('Máximo 8 MB.');
+ const binary=/^image\/|pdf$/.test(f.type),r=new FileReader();r.onload=()=>{att={name:f.name,mime:f.type,binary,data:binary?r.result.split(',')[1]:r.result.slice(0,20000)};$('status').textContent='📎 '+f.name+' listo: escribe qué hago con él'};
+ binary?r.readAsDataURL(f):r.readAsText(f)};
+async function gemini(body){if(!get('gemini'))throw new Error('Necesito una clave de Gemini en ⚙.');
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':get('gemini')},body:JSON.stringify(body)});
+ if(!r.ok)throw new Error('Gemini '+r.status);return (await r.json()).candidates[0].content.parts.map(x=>x.text||'').join('')}
+async function search(query){for(const k of ['groq','groq2']){if(!get(k))continue;
+  const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+get(k)},body:JSON.stringify({model:'openai/gpt-oss-20b',messages:[{role:'user',content:'Busca y responde en español, breve y con enlaces: '+query}],tools:[{type:'browser_search'}],tool_choice:'required'})});
+  if(r.ok){const t=(await r.json()).choices[0].message.content;if(t)return t}}
+ return gemini({contents:[{parts:[{text:query}]}],tools:[{google_search:{}}]})}
+
+$('menu').onclick=()=>document.body.classList.toggle('open');$('folders').onclick=folders;$('cfg').onclick=()=>$('gear').onclick();
+$('new').onclick=()=>{newProject('Chat nuevo');tab='Chat';document.body.classList.remove('open');render()};
+$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('send').onclick()}};
 $('see').onclick=()=>{panel=!panel;drawPanel()};$('px').onclick=()=>{panel=false;drawPanel()};
 $('vp').onclick=()=>{pview='preview';pkey='';drawPanel()};$('vc').onclick=()=>{pview='code';drawPanel()};
 $('pub').onclick=async()=>{if(busy)return;busy=true;panel=false;const p=project();try{await publish(p)}catch(e){say(p,'No pude publicar. '+e.message)}busy=false;$('status').textContent='';render()};
@@ -220,4 +253,4 @@ $('send').onclick=async()=>{const text=$('q').value.trim();if(!text||busy)return
  await sync().catch(e=>step(project(),'Sincronización pendiente: '+e.message));busy=$('send').disabled=false;$('status').textContent='';render()};
 $('q').oninput=()=>{if(!busy)mood('curious',1500)};$('av').onclick=()=>{if(!busy)mood('happy',2500)};
 mood('happy',3000);render();sync().then(schedule).catch(e=>step(project(),e.message));
-</script></html>
+</script><script src="extra.js"></script></html>
