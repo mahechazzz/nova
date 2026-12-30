@@ -24,7 +24,7 @@ jobs:
           set -eo pipefail
           {
           mkdir app && cp -r www app/ && cd app
-          echo "const {app,BrowserWindow}=require('electron');app.whenReady().then(()=>new BrowserWindow({width:1000,height:720,autoHideMenuBar:true}).loadFile('www/index.html'));app.on('window-all-closed',()=>app.quit())" > main.js
+          echo "const {app,BrowserWindow}=require('electron');app.setAppUserModelId('com.nova.app');app.whenReady().then(()=>new BrowserWindow({width:1000,height:720,autoHideMenuBar:true}).loadFile('www/index.html'));app.on('window-all-closed',()=>app.quit())" > main.js
           echo "{\"name\":\"$NAME\",\"version\":\"1.0.0\",\"main\":\"main.js\",\"build\":{\"appId\":\"com.nova.app\"}}" > package.json
           npm i -D electron@latest electron-builder@latest
           npx electron-builder --win portable --publish never
@@ -48,11 +48,12 @@ jobs:
           {
           mkdir app && cp -r www app/ && cd app
           npm init -y
-          npm i @capacitor/core@latest @capacitor/android@latest
+          npm i @capacitor/core@latest @capacitor/android@latest @capacitor/local-notifications@latest @capacitor-community/text-to-speech@latest
           npm i -D @capacitor/cli@latest
           ID=$(echo "$NAME" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')
           echo "{\"appId\":\"com.nova.a$ID\",\"appName\":\"$NAME\",\"webDir\":\"www\"}" > capacitor.config.json
           npx cap add android
+          sed -i 's#</manifest>#<uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/><queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries></manifest>#' android/app/src/main/AndroidManifest.xml
           cd android && ./gradlew assembleDebug
           } 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
       - if: failure()
