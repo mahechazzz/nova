@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nova</title>
 <style>
-:root{--bg:#fff;--side:#f7f7f8;--soft:#f1f1f3;--tx:#171719;--mut:#6e6e77;--line:#e4e4e8}@media(prefers-color-scheme:dark){:root{--bg:#1f1f22;--side:#161618;--soft:#2e2e32;--tx:#ececee;--mut:#9d9da6;--line:#3a3a40}}
+:root{--y:#f6cf46;--sp:cubic-bezier(.2,.9,.25,1.2);--bg:#fff;--side:#f7f7f8;--soft:#f1f1f3;--tx:#171719;--mut:#6e6e77;--line:#e4e4e8}@media(prefers-color-scheme:dark){:root{--bg:#1f1f22;--side:#161618;--soft:#2e2e32;--tx:#ececee;--mut:#9d9da6;--line:#3a3a40}}
 *{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;background:var(--bg);color:var(--tx);font:15.5px/1.65 "Segoe UI",system-ui,sans-serif}
 aside{width:260px;flex:none;background:var(--side);padding:12px;display:flex;flex-direction:column;gap:4px;transition:margin .3s}#list{flex:1;overflow:auto}
 #app{flex:1;min-width:0;display:flex;flex-direction:column}nav{display:flex;gap:4px;padding:6px 12px;align-items:center;flex-wrap:wrap}nav b{flex:1;font-weight:600}#links:empty{display:none}
@@ -15,6 +15,11 @@ input,textarea{width:100%;padding:9px 12px;border:1px solid var(--line);border-r
 .ic{width:36px;height:36px;padding:8px;border-radius:50%}.ic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ic.on{background:var(--tx);color:var(--bg)}
 #send{margin-left:auto;background:var(--tx);color:var(--bg)}iframe.view{flex:1;border:1px solid var(--line);border-radius:14px;background:#fff;min-height:55vh}#status{text-align:center;font-size:13px;color:var(--mut)}
 dialog{border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--tx);width:min(460px,94vw);max-height:90vh}dialog::backdrop{background:#0006}.row{display:flex;gap:6px;align-items:center}.row span{flex:1;cursor:pointer}
+.code{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:8px 0;white-space:normal}.code>div{display:flex;justify-content:space-between;align-items:center;background:var(--soft);padding:2px 6px 2px 14px;font-size:13px}pre{margin:0;padding:12px;overflow:auto;max-height:340px;font:13px/1.5 Consolas,monospace;white-space:pre}
+.sm{width:30px;height:30px;padding:6px;vertical-align:middle}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1px solid var(--line)}
+#panel{display:none;width:46%;flex-direction:column;border-left:1px solid var(--line);background:var(--bg);padding:8px;gap:8px;min-width:0}#panel.on{display:flex;animation:in .35s ease}#pbody{flex:1;display:flex;flex-direction:column;overflow:auto;gap:8px}
+@media(max-width:900px){#panel{position:fixed;inset:0;width:100%;z-index:9}}
+.typing{width:56px;flex:none;fill:var(--y)}.typing circle{animation:dot 1s infinite}.typing circle+circle{animation-delay:.15s}.typing circle+circle+circle{animation-delay:.3s}@keyframes dot{40%{transform:translateY(-6px)}}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 @media(max-width:760px){aside{position:fixed;inset:0 auto 0 0;z-index:5;margin-left:-270px;box-shadow:0 0 40px #0004}body.open aside{margin-left:0}}@media(min-width:761px){body.open aside{margin-left:-260px}}
 #av{align-self:center;height:52px;flex:none;cursor:pointer;transition:height .7s var(--sp)}#av.big{height:140px}
@@ -27,7 +32,7 @@ dialog{border:1px solid var(--line);border-radius:18px;background:var(--bg);colo
 
 </style>
 <aside><button id="new">＋ Nuevo chat</button><button id="folders">🗂 Proyectos y carpetas</button><div id="list"></div><button id="cfg">⚙ Ajustes</button></aside><div id="app">
-<nav><button id="menu">☰</button><b id="title"></b><button id="gear">⚙</button></nav><nav id="tabs"></nav><nav id="links"></nav>
+<nav><button id="menu">☰</button><b id="title"></b><button id="see">◧ Vista previa</button><button id="gear">⚙</button></nav><nav id="tabs"></nav><nav id="links"></nav>
 <svg id="av" viewBox="0 0 200 190" role="img" aria-label="Avatar de Nova"><ellipse cx="100" cy="178" rx="42" ry="6" fill="var(--y)" opacity=".7"/>
 <g class="body"><path class="wl" d="M52 88Q14 82 22 112Q36 134 58 118Z" fill="var(--y)"/><path class="wr" d="M148 88Q186 82 178 112Q164 134 142 118Z" fill="var(--y)"/>
 <ellipse cx="78" cy="160" rx="17" ry="10" fill="#222228"/><ellipse cx="122" cy="160" rx="17" ry="10" fill="#222228"/><ellipse cx="100" cy="100" rx="56" ry="62" fill="#17171c" stroke="#8886"/>
@@ -42,7 +47,7 @@ dialog{border:1px solid var(--line);border-radius:18px;background:var(--bg);colo
 <g class="fx spark" stroke="var(--y)" stroke-width="5" stroke-linecap="round"><path d="M22 42l16 10M34 22l9 17M14 64l18 3"/></g></svg>
 <main id="view"></main><div id="status"></div>
 <footer><div class="box"><button class="ic" id="clip" title="Adjuntar" aria-label="Adjuntar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="ic" id="mic" title="Hablar" aria-label="Hablar"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="ic" id="spk" title="Leer respuestas" aria-label="Leer respuestas"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg></button><input id="up" type="file" accept="image/*,.pdf,.txt,.md,.csv,.json,.js,.py,.html" hidden><textarea id="q" rows="1" placeholder="Pregunta lo que quieras"></textarea><button class="ic" id="send" title="Enviar" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></footer>
-</div><dialog id="dlg"></dialog>
+</div><section id="panel"><div class="chips"><button id="vp">Vista previa</button><button id="vc">Código</button><button id="pub">🚀 Publicar</button><button id="px">✕</button></div><div id="pbody"></div></section><dialog id="dlg"></dialog>
 <script>
 const $=id=>document.getElementById(id), get=(k,d='')=>localStorage.getItem(k)||d, sleep=s=>new Promise(r=>setTimeout(r,s*1000));
 const el=(tag,text='',props={})=>Object.assign(document.createElement(tag),{textContent:text},props);
@@ -87,7 +92,7 @@ const touch=p=>{p.updated=Date.now();save();render()};
 let moodTimer,shown,lastTab;
 function mood(m,ms){clearTimeout(moodTimer);document.body.dataset.mood=m;if(ms)moodTimer=setTimeout(()=>mood('idle'),ms)}
 const mind=()=>db._me||={id:'_me',deleted:true,updated:0,memory:[],tasks:[]};
-function say(p,text,role='assistant'){p.chat=[...p.chat,{id:crypto.randomUUID(),ts:Date.now(),role,text}].slice(-60);touch(p)}
+function say(p,text,role='assistant',extra){p.chat=[...p.chat,{id:crypto.randomUUID(),ts:Date.now(),role,text,...extra}].slice(-60);touch(p)}
 function step(p,text){mood(/^Pensando/.test(text)?'think':/Error|Falló/.test(text)?'sad':'work');p.log=[...p.log,new Date().toLocaleTimeString()+' · '+text].slice(-150);$('status').textContent='Nova: '+text;touch(p)}
 
 function bundle(files){let h=files['index.html']||'<p style="font-family:system-ui">Aún no hay index.html</p>';
@@ -95,14 +100,29 @@ function bundle(files){let h=files['index.html']||'<p style="font-family:system-
  h=h.replace(/<link[^>]*href=["']([^"']+\.css)["'][^>]*>/g,(m,s)=>local(s)!=null?'<style>'+local(s)+'</style>':m);
  return h.replace(/<script[^>]*src=["']([^"']+)["'][^>]*><\/script>/g,(m,s)=>local(s)!=null?'<script>'+local(s).replace(/<\/script/g,'<\\/script')+'<\/script>':m)}
 
-function render(){const p=project(),v=$('view');$('title').textContent=p.name;$('list').replaceChildren(...alive().sort((a,b)=>b.updated-a.updated).map(x=>el('button',x.name,{className:x.id===cur?'sel':'',onclick:()=>{cur=x.id;localStorage.setItem('cur',cur);tab='Chat';document.body.classList.remove('open');render()}})));
- $('tabs').replaceChildren(...['Chat','Vista previa','Archivos','Tareas','Actividad'].map(t=>el('button',t,{disabled:t===tab,onclick:()=>{tab=t;render()}})));
+const SHIM='<script>try{localStorage}catch{const d={};Object.defineProperty(window,"localStorage",{value:{getItem:k=>d[k]??null,setItem:(k,v)=>d[k]=String(v),removeItem:k=>delete d[k],clear(){for(const k in d)delete d[k]}}})}<\/script>';
+let panel=false,pview='preview',pfile='index.html',pkey='';
+function copyBtn(t){const icon=d=>'<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>',copy='M9 9h11v11H9zM5 15H4V4h11v1',b=el('button','',{className:'ic sm',title:'Copiar'});b.innerHTML=icon(copy);
+ b.onclick=()=>navigator.clipboard.writeText(t).then(()=>{b.innerHTML=icon('M5 12l5 5 9-10');setTimeout(()=>b.innerHTML=icon(copy),1500)});return b}
+function codeBox(lang,code){const box=el('div','',{className:'code'}),h=el('div');h.append(el('span',lang||'código'),copyBtn(code));box.append(h,el('pre',code));return box}
+function msg(m){const d=el('div','',{className:'m '+m.role});
+ m.text.split('```').forEach((part,i)=>{if(i%2){const n=part.indexOf('\n');d.append(codeBox(part.slice(0,n),part.slice(n+1).trimEnd()))}else if(part.trim())d.append(el('span',part))});
+ if(m.files){const c=el('div','',{className:'chips'});m.files.forEach(f=>c.append(el('button','📄 '+f,{onclick:()=>{panel=true;pview='code';pfile=f;drawPanel()}})));d.append(c)}
+ if(m.role==='assistant')d.append(el('br'),copyBtn(m.text));return d}
+function drawPanel(){$('panel').classList.toggle('on',panel);if(!panel){pkey='';return}
+ const p=project(),key=pview+pfile+p.id+JSON.stringify(p.files);if(key===pkey)return;pkey=key;const b=$('pbody');b.replaceChildren();
+ if(pview==='preview')return b.append(el('iframe','',{className:'view',sandbox:'allow-scripts allow-forms allow-modals',srcdoc:SHIM+bundle(p.files)}));
+ const names=Object.keys(p.files).sort();if(!names.includes(pfile))pfile=names[0];const c=el('div','',{className:'chips'});
+ names.forEach(n=>c.append(el('button',n,{className:n===pfile?'sel':'',onclick:()=>{pfile=n;drawPanel()}})));b.append(c);
+ if(pfile)b.append(codeBox(pfile,p.files[pfile]),el('a','⬇ Descargar',{className:'btn',download:pfile.split('/').pop(),href:URL.createObjectURL(new Blob([p.files[pfile]]))}),el('button','Editar',{onclick:()=>edit(p,pfile)}))}
+function render(){drawPanel();const p=project(),v=$('view');$('title').textContent=p.name;$('list').replaceChildren(...alive().sort((a,b)=>b.updated-a.updated).map(x=>el('button',x.name,{className:x.id===cur?'sel':'',onclick:()=>{cur=x.id;localStorage.setItem('cur',cur);tab='Chat';document.body.classList.remove('open');render()}})));
+ $('tabs').replaceChildren(...['Chat','Archivos','Tareas','Actividad'].map(t=>el('button',t,{disabled:t===tab,onclick:()=>{tab=t;render()}})));
  const link=(t,href)=>el('a',t,{href,target:'_blank',className:'btn'});
  $('links').replaceChildren(...(p.repo?[link('Repo','https://github.com/'+p.repo),link('Descargas APK/exe','https://github.com/'+p.repo+'/releases')]:[]),...(p.url?[link('Abrir web',p.url)]:[]),...(p.assets||[]).map(a=>link('⬇ '+a.name,a.url)));
  v.replaceChildren();v.className=tab!==lastTab?'enter':'';lastTab=tab;$('av').classList.toggle('big',tab==='Chat'&&!p.chat.length);
  if(tab==='Tareas'){const m=mind(),list=(title,items,icon)=>{v.append(el('b',title));items.forEach((x,i)=>{const r=el('div','',{className:'row m'});r.append(el('span',icon+' '+x),el('button','✓',{onclick:()=>{items.splice(i,1);touch(m)}}));v.append(r)})};
   list('Pendientes',m.tasks,'○');v.append(el('b','Recordatorios'));(m.reminders||[]).forEach((x,i)=>{const r=el('div','',{className:'row m'});r.append(el('span','⏰ '+x.text+' · '+new Date(x.at).toLocaleString()),el('button','✕',{onclick:()=>{m.reminders.splice(i,1);touch(m);schedule()}}));v.append(r)});list('Lo que recuerdo de ti',m.memory,'✦')}
- if(tab==='Chat'){(p.chat.length?p.chat:(v.append(el('h1','¿En qué te ayudo hoy?')),[])).forEach(m=>v.append(el('div',m.text,{className:'m '+m.role})));const last=p.chat.at(-1)?.id;if(last&&last!==shown){v.lastChild.classList.add('new');shown=last}
+ if(tab==='Chat'){(p.chat.length?p.chat:(v.append(el('h1','¿En qué te ayudo hoy?')),[])).forEach(m=>v.append(msg(m)));if(busy)v.insertAdjacentHTML('beforeend','<svg class="typing" viewBox="0 0 56 24"><circle cx="10" cy="14" r="5"/><circle cx="28" cy="14" r="5"/><circle cx="46" cy="14" r="5"/></svg>');const last=p.chat.at(-1)?.id;if(last&&last!==shown){v.lastChild.classList.add('new');shown=last}
   if(!p.chat.length)['Crea una app de gastos','Recuerda que prefiero tonos oscuros','Organiza mi día','Ayúdame a estudiar'].forEach(t=>v.append(el('button',t,{onclick:()=>{$('q').value=t;$('send').onclick()}})));v.scrollTop=v.scrollHeight}
  if(tab==='Vista previa')v.append(el('iframe','',{className:'view',sandbox:'allow-scripts',srcdoc:bundle(p.files)}));
  if(tab==='Actividad')p.log.slice().reverse().forEach(l=>v.append(el('div',l)));
@@ -121,7 +141,8 @@ $('gear').onclick=()=>{const keys={gh:'Token de GitHub (repo y workflow)',gemini
  const rows=Object.entries(keys).map(([k,t])=>{const l=el('label',t),i=el('input','',{type:'password',value:get(k),onchange:()=>localStorage.setItem(k,i.value.trim())});l.append(i);return l});
  const f=['Nombre','URL base (termina en /v1)','Modelo','Clave'].map((t,i)=>el('input','',{placeholder:t,type:i===3?'password':'text'}));
  const mine=apis().map((a,i)=>{const r=el('div','',{className:'row'});r.append(el('span',a.name+' · '+a.model),el('button','✕',{onclick:()=>{const l=apis();l.splice(i,1);localStorage.setItem('apis',JSON.stringify(l));$('gear').onclick()}}));return r});
- modal(...rows,el('b','Otras IAs (compatibles con OpenAI)'),...mine,...f,el('button','Añadir API',{onclick:()=>{const [name,url,model,key]=f.map(i=>i.value.trim());if(!name||!url.startsWith('https://')||!model||!key)return alert('Completa los 4 campos (URL con https).');localStorage.setItem('apis',JSON.stringify([...apis(),{name,url,model,key}]));$('gear').onclick()}}),el('button','Sincronizar ahora',{onclick:()=>sync().catch(e=>alert(e.message))}))};
+ const presets=el('div','',{className:'chips'});[['Mistral','https://api.mistral.ai/v1','mistral-small-latest'],['Cerebras','https://api.cerebras.ai/v1',''],['NVIDIA','https://integrate.api.nvidia.com/v1','']].forEach(v=>presets.append(el('button','＋ '+v[0],{onclick:()=>v.forEach((x,i)=>f[i].value=x)})));
+ modal(...rows,el('b','Otras IAs (compatibles con OpenAI)'),presets,...mine,...f,el('button','Añadir API',{onclick:()=>{const [name,url,model,key]=f.map(i=>i.value.trim());if(!name||!url.startsWith('https://')||!model||!key)return alert('Completa los 4 campos (URL con https).');localStorage.setItem('apis',JSON.stringify([...apis(),{name,url,model,key}]));$('gear').onclick()}}),el('button','Sincronizar ahora',{onclick:()=>sync().catch(e=>alert(e.message))}))};
 
 async function sync(){if(!get('gh'))return;const repo=await me()+'/nova-state';
  try{await gh('/repos/'+repo)}catch(e){if(e.status!==404)throw e;await gh('/user/repos','POST',{name:'nova-state',private:true,auto_init:true})}
@@ -159,66 +180,44 @@ async function build(p,files){const user=await me(),kit=await file(user+'/nova',
 async function code(p,request){const sys='Eres un desarrollador experto. Crea o cambia una web estática con index.html y, si conviene, carpetas css/ y js/ (scripts clásicos, sin módulos ni fetch local). Diseño cuidado y adaptable. Devuelve cada archivo nuevo o cambiado COMPLETO así:\n=== FILE: ruta ===\ncontenido\n=== END ===';
  let files={...p.files},prompt=`${request}\nArchivos actuales:\n${JSON.stringify(files)}`;
  for(let i=0;i<4;i++){step(p,i?'Corrigiendo errores, intento '+i:'Escribiendo el código');const out=await ai(sys,prompt,true);
-  const found=[...out.matchAll(/=== FILE: (.+?) ===\n([\s\S]*?)\n=== END ===/g)];if(!found.length)throw new Error('El modelo no devolvió archivos.');
+  const found=[...out.matchAll(/=== FILE: (.+?) ===\r?\n([\s\S]*?)\r?\n=== END ===/g)];const html=out.match(/```html\n([\s\S]*?)```/);if(!found.length&&html)found.push([0,'index.html',html[1]]);if(!found.length)throw new Error('El modelo no devolvió archivos.');
   for(const [,n,text] of found){const path=n.trim().replace(/^[./]+(?=\w)/,'');if(!path.startsWith('.github'))files[path]=text}
   step(p,'Probando en la vista previa');const errors=await test(bundle(files));
   if(!errors.length){snapshot(p);p.files=files;touch(p);return found.length}
   step(p,'Error detectado: '+errors[0]);prompt=`${request}\nCorrige: ${errors.join('; ')}\nArchivos:\n${JSON.stringify(files)}`}
  throw new Error('No logré corregir el error; dejé tus archivos como estaban.')}
 
+async function publish(p){if(!get('gh'))return say(p,'Para publicar necesito tu token de GitHub: pégalo en ⚙ Ajustes y pulsa 🚀 Publicar.');
+ if(!p.files['index.html'])return say(p,'Primero necesito crear la web.');
+ if(confirm('Se publicará en un repositorio PÚBLICO. ¿Continúo?'))await build(p,{...p.files})}
 async function handle(p,text){
  if(att){const a=att;att=null;if(a.binary){step(p,'Leyendo '+a.name);const out=await gemini({contents:[{parts:[{inline_data:{mime_type:a.mime,data:a.data}},{text}]}]});say(p,out);return speak(out)}
-  text+=`\nContenido de ${a.name}:\n${a.data}`;p.chat.at(-1).text=text.slice(0,4000)}step(p,'Pensando el plan');
- const raw=await ai(`Eres Nova, una pingüina asistente cercana, alegre y profesional; usas algún emoji sin exagerar. Ayudas a estudiar (explicas paso a paso y haces preguntas de repaso), a organizar el día y a crear apps. Proyecto actual: ${p.folder}/${p.name}. Archivos: ${Object.keys(p.files).join(', ')||'ninguno'}. Fecha: ${new Date().toLocaleString()}. Lo que sabes del usuario: ${mind().memory.join('; ')}. Tareas pendientes: ${mind().tasks.join('; ')}. Eres también su asistente personal: responde en reply. Responde SOLO JSON {"reply":"","emotion":"happy|curious|sad","actions":[...]}. Acciones extra: {"type":"reminder","text":"","at":"AAAA-MM-DDTHH:mm"} aviso en hora local; {"type":"search","query":""} si hace falta información actual de internet; {"type":"remember","text":""} dato duradero del usuario; {"type":"task","text":""} añade un pendiente; {"type":"done","text":"texto exacto del pendiente"}. Acciones en orden: {"type":"project","name":"","folder":""} crea un proyecto o carpeta de proyectos; {"type":"code","task":"instrucciones completas"}; {"type":"publish"} publica y compila APK y exe, SOLO si el usuario lo pide. Si solo conversa, actions=[].`,p.chat.slice(-8).map(m=>m.role+': '+m.text.slice(0,600)).join('\n'),false);
- let plan;try{plan=JSON.parse(raw.match(/\{[\s\S]*\}/)[0])}catch{return say(p,raw)}
- say(p,plan.reply);p.emotion=plan.emotion;speak(plan.reply);
- for(const a of plan.actions||[]){const m=mind();
-  if(a.type==='reminder'){const at=new Date(a.at).getTime();if(at>Date.now()){reminders().push({id:Math.floor(Math.random()*2e9),text:a.text,at});touch(m);await schedule();say(p,'⏰ Aviso programado: '+new Date(at).toLocaleString())}else say(p,'No pude programar ese aviso: dime una fecha y hora futuras.')}
-  if(a.type==='search'){step(p,'Buscando en internet');say(p,await search(a.query))}
-  if(a.type==='remember'&&a.text){m.memory.push(a.text);touch(m)}
-  if(a.type==='task'&&a.text){m.tasks.push(a.text);touch(m)}
-  if(a.type==='done'){m.tasks=m.tasks.filter(t=>t!==a.text);touch(m)}
-  if(a.type==='project'){p=newProject(a.name||'Proyecto',a.folder||p.folder);say(p,text,'user')}
-  if(a.type==='code'){const n=await code(p,a.task||text);say(p,`He preparado ${n} archivo(s). Míralos en «Vista previa»; si te gusta, dime «publícalo».`)}
-  if(a.type==='publish'){if(!get('gh'))throw new Error('Añade tu token de GitHub en ⚙.');if(!p.files['index.html'])throw new Error('Falta index.html.');
-   if(confirm('Se publicará en un repositorio PÚBLICO. ¿Continúo?'))await build(p,{...p.files})}}}
+  text+=`\nContenido de ${a.name}:\n${a.data}`}
+ step(p,'Pensando el plan');
+ const raw=await ai(`Eres Nova, una pingüina asistente cercana, alegre y profesional. SÍ PUEDES crear webs y apps, mostrarlas en vista previa, publicarlas en GitHub Pages y compilar APK y .exe: nunca digas que no puedes. Fecha: ${new Date()}. Sabes del usuario: ${mind().memory.join('; ')}. Pendientes: ${mind().tasks.join('; ')}. Archivos actuales: ${Object.keys(p.files).join(', ')||'ninguno'}.
+Responde en texto normal y breve. No escribas el código de apps en tu respuesta. Al final, una línea por cada acción necesaria: @@PROJECT|nombre|carpeta (solo para un proyecto distinto) · @@CODE (crear o cambiar la web o app) · @@PUBLISH (solo si pide publicar, un enlace de su web, APK o exe) · @@REMINDER|AAAA-MM-DDTHH:mm|texto · @@SEARCH|consulta · @@REMEMBER|dato · @@TASK|texto · @@DONE|texto exacto`,p.chat.slice(-8).map(m=>m.role+': '+m.text.slice(0,600)).join('\n')+'\nuser: '+text.slice(0,6000),false);
+ const acts=[],reply=raw.split('\n').filter(l=>{const m=l.match(/^\W*@@(\w+)\|?(.*)$/);if(m)acts.push([m[1],...m[2].split('|')]);return!m}).join('\n').trim();
+ const has=k=>acts.some(a=>a[0]===k);
+ if(!has('CODE')&&/\b(crea|créame|haz|hazme|diseña|cambia|añade|agrega|arregla|mejora|quita)\b[\s\S]*\b(web|p[aá]gina|app|juego|bot[oó]n|dise[ñn]o|color)/i.test(text))acts.push(['CODE']);
+ if(!has('PUBLISH')&&/publ[ií]c|s[uú]be(la|lo)\b|github pages|(pasa|dame|manda)\w*[^.]{0,15}(link|enlace)|\bapk\b|\.exe\b/i.test(text))acts.push(['PUBLISH']);
+ if(reply){say(p,reply);speak(reply)}
+ const order={PROJECT:0,CODE:1,PUBLISH:3};acts.sort((x,y)=>(order[x[0]]??2)-(order[y[0]]??2));
+ for(const [type,x,y] of acts){const m=mind();
+  if(type==='PROJECT'&&Object.keys(p.files).length){p=newProject(x||'Proyecto',y||p.folder);say(p,text,'user')}
+  if(type==='CODE'){await code(p,text+'\nContexto previo: '+p.chat.filter(c=>c.role==='user').slice(-4).map(c=>c.text).join(' | '));panel=true;pview='preview';say(p,'¡Lista! 🎉 Mírala en la vista previa. Si quieres cambios, dímelos.','assistant',{files:Object.keys(p.files)})}
+  if(type==='PUBLISH')await publish(p);
+  if(type==='REMINDER'){const at=new Date(x).getTime();if(at>Date.now()){reminders().push({id:Math.floor(Math.random()*2e9),text:y,at});touch(m);await schedule();say(p,'⏰ Aviso programado: '+new Date(at).toLocaleString())}else say(p,'Dime una fecha y hora futuras para ese aviso.')}
+  if(type==='SEARCH'){step(p,'Buscando en internet');say(p,await search(x))}
+  if(type==='REMEMBER'&&x){m.memory.push(x);touch(m)}
+  if(type==='TASK'&&x){m.tasks.push(x);touch(m)}
+  if(type==='DONE'){m.tasks=m.tasks.filter(t=>t!==x);touch(m)}}}
 
-const native=()=>window.Capacitor?.isNativePlatform?.()&&Capacitor.Plugins;
-const reminders=()=>mind().reminders||=[];
-async function schedule(){const n=native();if(!n)return;const L=n.LocalNotifications;await L.requestPermissions();
- const old=await L.getPending();if(old.notifications.length)await L.cancel(old);
- const next=reminders().filter(r=>r.at>Date.now());if(next.length)await L.schedule({notifications:next.map(r=>({id:r.id,title:'Nova ✨',body:r.text,schedule:{at:new Date(r.at),allowWhileIdle:true}}))})}
-setInterval(()=>{const fired=JSON.parse(get('fired','[]'));for(const r of reminders())if(r.at<=Date.now()&&r.at>Date.now()-864e5&&!fired.includes(r.id)){fired.push(r.id);localStorage.setItem('fired',JSON.stringify(fired));
- if(!native()&&window.Notification)new Notification('Nova ✨',{body:r.text});say(project(),'⏰ ¡Recordatorio! '+r.text);mood('happy',6000)}},15000);
-let voice=get('voice')==='1';const icon=()=>$('spk').classList.toggle('on',voice);icon();
-$('spk').onclick=()=>{voice=!voice;localStorage.setItem('voice',voice?'1':'0');icon()};
-function speak(text){if(!voice)return;const n=native();if(n)n.TextToSpeech.speak({text,lang:'es-ES'}).catch(()=>{});else speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text),{lang:'es-ES'}))}
-let rec;$('mic').onclick=async()=>{const key=get('groq')||get('groq2');if(rec){rec.stop();return}
- if(!key)return alert('La voz necesita una clave de Groq en ⚙.');
- try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>parts.push(e.data);
-  rec.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());rec=null;$('mic').classList.remove('on');
-   const form=new FormData();form.append('file',new Blob(parts,{type:'audio/webm'}),'voz.webm');form.append('model','whisper-large-v3-turbo');form.append('language','es');
-   const r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+key},body:form});
-   if(!r.ok)return alert('No pude transcribir: '+r.status);$('q').value=(await r.json()).text;$('send').onclick()};
-  rec.start();$('mic').classList.add('on');mood('curious')}catch(e){rec=null;alert('No pude usar el micrófono: '+e.message)}};
-let att;$('clip').onclick=()=>$('up').click();
-$('up').onchange=()=>{const f=$('up').files[0];$('up').value='';if(!f)return;if(f.size>8e6)return alert('Máximo 8 MB.');
- const binary=/^image\/|pdf$/.test(f.type),r=new FileReader();r.onload=()=>{att={name:f.name,mime:f.type,binary,data:binary?r.result.split(',')[1]:r.result.slice(0,20000)};$('status').textContent='📎 '+f.name+' listo: escribe qué hago con él'};
- binary?r.readAsDataURL(f):r.readAsText(f)};
-async function gemini(body){if(!get('gemini'))throw new Error('Necesito una clave de Gemini en ⚙.');
- const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':get('gemini')},body:JSON.stringify(body)});
- if(!r.ok)throw new Error('Gemini '+r.status);return (await r.json()).candidates[0].content.parts.map(x=>x.text||'').join('')}
-async function search(query){for(const k of ['groq','groq2']){if(!get(k))continue;
-  const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+get(k)},body:JSON.stringify({model:'openai/gpt-oss-20b',messages:[{role:'user',content:'Busca y responde en español, breve y con enlaces: '+query}],tools:[{type:'browser_search'}],tool_choice:'required'})});
-  if(r.ok){const t=(await r.json()).choices[0].message.content;if(t)return t}}
- return gemini({contents:[{parts:[{text:query}]}],tools:[{google_search:{}}]})}
-
-$('menu').onclick=()=>document.body.classList.toggle('open');$('folders').onclick=folders;$('cfg').onclick=()=>$('gear').onclick();
-$('new').onclick=()=>{newProject('Chat nuevo');tab='Chat';document.body.classList.remove('open');render()};
-$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('send').onclick()}};
+$('see').onclick=()=>{panel=!panel;drawPanel()};$('px').onclick=()=>{panel=false;drawPanel()};
+$('vp').onclick=()=>{pview='preview';pkey='';drawPanel()};$('vc').onclick=()=>{pview='code';drawPanel()};
+$('pub').onclick=async()=>{if(busy)return;busy=true;panel=false;const p=project();try{await publish(p)}catch(e){say(p,'No pude publicar. '+e.message)}busy=false;$('status').textContent='';render()};
 $('send').onclick=async()=>{const text=$('q').value.trim();if(!text||busy)return;const p=project();$('q').value='';busy=$('send').disabled=true;if(p.name==='Chat nuevo')p.name=text.slice(0,32);say(p,text,'user');
  try{mood('think');await handle(p,text);mood(project().emotion==='sad'?'sad':project().log.length?'done':'happy',5000)}catch(e){mood('sad',8000);say(project(),'No pude completarlo. '+e.message);step(project(),e.message)}
- await sync().catch(e=>step(project(),'Sincronización pendiente: '+e.message));busy=$('send').disabled=false;$('status').textContent=''};
+ await sync().catch(e=>step(project(),'Sincronización pendiente: '+e.message));busy=$('send').disabled=false;$('status').textContent='';render()};
 $('q').oninput=()=>{if(!busy)mood('curious',1500)};$('av').onclick=()=>{if(!busy)mood('happy',2500)};
 mood('happy',3000);render();sync().then(schedule).catch(e=>step(project(),e.message));
 </script></html>
