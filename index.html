@@ -1,0 +1,100 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nova</title>
+<style>
+:root{--bg:#f6f5fb;--card:#fff;--tx:#1d1b2e;--ac:#6d4aff}
+@media(prefers-color-scheme:dark){:root{--bg:#12111a;--card:#1e1c2b;--tx:#eeecf8}}
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui}
+header,footer{display:flex;gap:8px;padding:12px;background:var(--card);align-items:center}header b{flex:1;font-size:18px}
+main{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:10px 14px;border-radius:16px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}.user{align-self:flex-end;background:var(--ac);color:#fff}
+button{border:0;border-radius:12px;padding:10px 16px;background:var(--ac);color:#fff;font:inherit}button:disabled{opacity:.5}
+textarea,input{width:100%;padding:10px;border-radius:12px;border:1px solid #8885;background:var(--bg);color:var(--tx);font:inherit}
+dialog{border:0;border-radius:18px;background:var(--card);color:var(--tx);width:min(420px,92vw)}label{display:block;margin:8px 0}a{color:inherit}
+</style>
+<header><b>✦ Nova</b><button id="gear">Ajustes</button></header><main id="log"></main>
+<footer><textarea id="q" rows="2" placeholder="¿Qué creamos hoy?"></textarea><button id="send">Enviar</button></footer>
+<dialog id="dlg"><div id="fields"></div><button id="save">Guardar</button></dialog>
+<script>
+const $=id=>document.getElementById(id), get=(k,d='')=>localStorage.getItem(k)||d, sleep=s=>new Promise(r=>setTimeout(r,s*1000));
+const FIELDS={gh:'Token de GitHub (repo y workflow)',gemini:'Clave de Gemini',groq:'Clave de Groq',openrouter:'Clave de OpenRouter'};
+for(const [k,t] of Object.entries(FIELDS)){const l=document.createElement('label'),i=document.createElement('input');i.type='password';i.id='k_'+k;i.value=get(k);l.append(t,i);$('fields').append(l)}
+$('gear').onclick=()=>$('dlg').showModal();
+$('save').onclick=()=>{for(const k in FIELDS)localStorage.setItem(k,$('k_'+k).value.trim());$('dlg').close();sync().catch(e=>say(e.message))};
+let history=JSON.parse(get('history','[]'));
+function show(m){const d=document.createElement('div');d.className='m '+m.role;
+ m.text.split(/(https:\/\/\S+)/).forEach((p,i)=>{if(i%2){const a=document.createElement('a');a.href=p;a.target='_blank';a.textContent=p;d.append(a)}else d.append(p)});
+ $('log').append(d);d.scrollIntoView()}
+function render(){$('log').replaceChildren();history.forEach(show);if(!history.length)show({role:'assistant',text:'Hola, soy Nova ✨ Cuéntame tu idea y yo la construyo. Para empezar, añade tus claves en Ajustes.'})}
+function say(text,role='assistant'){const m={id:crypto.randomUUID(),ts:Date.now(),role,text};history=[...history,m].slice(-100);localStorage.setItem('history',JSON.stringify(history));show(m)}
+
+async function gh(path,method='GET',body){const r=await fetch('https://api.github.com'+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+get('gh'),Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
+ const t=await r.text();if(!r.ok)throw Object.assign(new Error('GitHub '+r.status+': '+t.slice(0,200)),{status:r.status});return t?JSON.parse(t):{}}
+const enc=s=>btoa(Array.from(new TextEncoder().encode(s),b=>String.fromCharCode(b)).join(''));
+const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+const file=(repo,path)=>gh(`/repos/${repo}/contents/${path}`).catch(e=>{if(e.status!==404)throw e});
+async function put(repo,path,text){const old=await file(repo,path);await gh(`/repos/${repo}/contents/${path}`,'PUT',{message:'Nova: '+path,content:enc(text),sha:old?.sha})}
+const me=async()=>(await gh('/user')).login;
+
+async function sync(){if(!get('gh'))return;const repo=await me()+'/nova-state';
+ try{await gh('/repos/'+repo)}catch(e){if(e.status!==404)throw e;await gh('/user/repos','POST',{name:'nova-state',private:true,auto_init:true})}
+ const old=await file(repo,'state.json'),remote=old?JSON.parse(dec(old.content)):[];
+ history=[...new Map([...remote,...history].map(m=>[m.id,m])).values()].sort((a,b)=>a.ts-b.ts).slice(-100);
+ localStorage.setItem('history',JSON.stringify(history));render();
+ if(JSON.stringify(remote)!==JSON.stringify(history))await put(repo,'state.json',JSON.stringify(history))}
+
+async function ai(system,prompt,strong){const errors=[];
+ for(const p of strong?['gemini','openrouter','groq']:['groq','gemini','openrouter']){const key=get(p);if(!key)continue;
+  try{let url,head={'Content-Type':'application/json'},body;
+   if(p==='gemini'){url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';head['x-goog-api-key']=key;body={systemInstruction:{parts:[{text:system}]},contents:[{parts:[{text:prompt}]}]}}
+   else{url=p==='groq'?'https://api.groq.com/openai/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions';head.Authorization='Bearer '+key;body={model:p==='groq'?'openai/gpt-oss-20b':'openrouter/free',messages:[{role:'system',content:system},{role:'user',content:prompt}]}}
+   const r=await fetch(url,{method:'POST',headers:head,body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);
+   const j=await r.json(),c=j.candidates?.[0],o=j.choices?.[0];
+   if((c&&c.finishReason!=='STOP')||o?.finish_reason==='length')throw new Error('respuesta cortada');
+   const text=c?c.content.parts.map(x=>x.text||'').join(''):o.message.content;if(!text)throw new Error('vacía');return text
+  }catch(e){errors.push(p+': '+e.message)}}
+ throw new Error('Ningún modelo respondió. '+(errors.join(' | ')||'Faltan claves en Ajustes.'))}
+
+// Prueba la web aislada (sin acceso a tus claves) y recoge errores al cargar
+function test(html){return new Promise(done=>{const f=document.createElement('iframe'),errors=[];f.sandbox='allow-scripts';f.style.cssText='position:fixed;left:-999px;width:400px;height:700px';
+ const probe='<script>onerror=(m,s,l)=>parent.postMessage(m+" (línea "+l+")","*");onunhandledrejection=e=>parent.postMessage(String(e.reason),"*");try{localStorage}catch{const d={};Object.defineProperty(window,"localStorage",{value:{getItem:k=>d[k]??null,setItem:(k,v)=>d[k]=String(v),removeItem:k=>delete d[k]}})}<\/script>';
+ const hear=e=>{if(e.source===f.contentWindow)errors.push(String(e.data))};addEventListener('message',hear);f.srcdoc=probe+html;document.body.append(f);
+ setTimeout(()=>{removeEventListener('message',hear);f.remove();done(errors.slice(0,5))},3000)})}
+
+async function code(request){const sys='Eres un desarrollador experto. Devuelve SOLO un index.html completo, autónomo, adaptable a móvil y con diseño cuidado.';
+ let html,errors=[],prompt=request;
+ for(let i=0;i<4;i++){html=(await ai(sys,prompt,true)).replace(/^\s*```\w*\n|```\s*$/g,'');errors=await test(html);if(!errors.length)return html;
+  say(`He encontrado un error y lo estoy corrigiendo (${i+1}).`);prompt=`${request}\nCorrige estos errores: ${errors.join('; ')}\nCódigo:\n${html}`}
+ throw new Error('No logré corregirlo, así que no publiqué nada: '+errors[0])}
+
+async function build(repo){const url=`/repos/${repo}/actions/workflows/build.yml`;
+ const last=(await gh(url+'/runs?per_page=1').catch(()=>null))?.workflow_runs[0]?.id||0;
+ for(let i=0;;i++){try{await gh(url+'/dispatches','POST',{ref:(await gh('/repos/'+repo)).default_branch});break}catch(e){if(i>5)throw e;await sleep(5)}}
+ say('Compilando APK y .exe. Suele tardar unos minutos; deja la app abierta.');let retried=false;
+ for(let i=0;i<240;i++){await sleep(15);const run=(await gh(url+'/runs?per_page=1')).workflow_runs[0];
+  if(!run||run.id<=last||run.status!=='completed')continue;
+  if(run.conclusion==='success')return say(`¡Listo! 🎉\nDescargas: https://github.com/${repo}/releases`);
+  if(!retried){retried=true;say('Falló un paso; lo reintento.');await gh(`/repos/${repo}/actions/runs/${run.id}/rerun-failed-jobs`,'POST');await sleep(20);continue}
+  const job=(await gh(`/repos/${repo}/actions/runs/${run.id}/jobs`)).jobs.find(j=>j.conclusion==='failure');
+  const notes=job?await gh(`/repos/${repo}/check-runs/${job.id}/annotations`):[];
+  return say(await ai('Explica en español, breve, este fallo de compilación y cómo resolverlo.',notes.map(n=>n.message).join('\n').slice(-3000)||run.conclusion,true)+'\n'+run.html_url)}
+ say('La compilación sigue en curso; revisa la pestaña Actions.')}
+
+async function handle(text){const last=get('repo');
+ const raw=await ai(`Eres Nova, asistente cálida y profesional que crea apps. Último proyecto: ${last||'ninguno'}. Responde SOLO JSON: {"reply":"...","action":"chat|create|modify|build","name":"nombre-en-minusculas"}. create: app nueva. modify: cambiar o arreglar el último proyecto. build: generar APK y exe.`,
+  history.slice(-6).map(m=>m.role+': '+m.text.slice(0,500)).join('\n'),false);
+ let p;try{p=JSON.parse(raw.match(/\{[\s\S]*\}/)[0])}catch{return say(raw)}
+ say(p.reply);if(p.action==='chat')return;
+ if(!get('gh'))throw new Error('Añade tu token de GitHub en Ajustes.');
+ if(p.action==='build')return last?build(last):say('Primero creemos un proyecto.');
+ const user=await me();
+ if(p.action==='create'){const kit=await file(user+'/nova','.github/workflows/build.yml');if(!kit)throw new Error('No encuentro tu repo "nova" con build.yml.');
+  const html=await code(text);const repo=(await gh('/user/repos','POST',{name:p.name,auto_init:true})).full_name;
+  await gh(`/repos/${repo}/pages`,'POST',{build_type:'workflow'});await put(repo,'.github/workflows/build.yml',dec(kit.content));await put(repo,'index.html',html);
+  localStorage.setItem('repo',repo);await build(repo);say(`Tu web: https://${user}.github.io/${p.name}/`)}
+ else{if(!last)return say('Primero creemos un proyecto.');const html=await code(`${text}\nModifica este código:\n${dec((await file(last,'index.html')).content)}`);
+  await put(last,'index.html',html);await build(last)}}
+
+$('send').onclick=async()=>{const t=$('q').value.trim();if(!t)return;$('q').value='';$('send').disabled=true;say(t,'user');
+ try{await handle(t)}catch(e){say('No pude completarlo. '+e.message)}
+ await sync().catch(e=>say('Sincronización pendiente: '+e.message));$('send').disabled=false};
+render();sync().catch(e=>say(e.message));
+</script></html>
