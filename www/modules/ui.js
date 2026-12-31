@@ -359,6 +359,7 @@ step=(p,t)=>{
 const msg1=msg;
 msg=m=>{
   const d=msg1(m);
+  d.dataset.id=m.id;
   const ts=el('span',new Date(m.ts||Date.now()).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),{className:'ts'});
   d.append(ts);
   if(m.role==='assistant'&&$('av')){
