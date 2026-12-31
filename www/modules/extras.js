@@ -166,3 +166,72 @@ commands.aviso=(a,p)=>{
   if(!time.match(/^\d{2}:\d{2}$/))return say(p,'❌ Hora inválida. Usa HH:MM','assistant');
   const m=mind();m.repeatReminders.push({type,time,text});touch(m);say(p,'⏰ Aviso repetitivo: '+type+' a las '+time+' — '+text,'assistant');
 };
+
+// ============================================================================
+// Lote 4: gráfica hábitos, más ropa, sonidos, PIN, modelo/chat, descargar zip
+// ============================================================================
+
+// Gráfica de hábitos (idea 39) - SVG de progreso
+commands.habitos=(a,p)=>{
+  const m=mind();const h=m.habits||[];
+  if(!h.length){say(p,'No tienes hábitos. Crea uno con /habito <nombre>','assistant');return}
+  let svg='<svg width="300" height="120" style="margin:8px 0">';
+  const days=7;const now=Date.now();
+  h.forEach((hab,i)=>{const x=20+i*40;svg+=`<rect x="${x}" y="20" width="30" height="80" fill="#e4e4e8"/>`;const completed=(hab.days||[]).filter(d=>now-new Date(d).getTime()<864e5*7).length;svg+=`<rect x="${x}" y="${100-completed*12}" width="30" height="${completed*12}" fill="#ff2fae"/><text x="${x+15}" y="115" text-anchor="middle" font-size="10">${hab.name.slice(0,8)}</text>`});
+  svg+='</svg>';
+  say(project(),svg+'<br><b>📊 Hábitos de esta semana</b> (barra = días completados)','assistant');
+};
+commands.habito=(a,p)=>{
+  if(!a){const m=mind();const h=m.habits||[];if(!h.length)return say(p,'No tienes hábitos. Agrega con /habito <nombre>','assistant');let html='<b>✅ Tus hábitos</b><br>';h.forEach((x,i)=>{html+=`<div style="margin:6px 0">${i+1}. ${x.name} (${(x.days||[]).length} día(s))</div>`});say(project(),html,'assistant');return}
+  const m=mind();m.habits=m.habits||[];m.habits.push({name:a,days:[]});touch(m);say(p,'✅ Hábito creado: '+a+' — marca cada día que lo cumplas con /habito <nombre>','assistant');
+};
+
+// Más ropa para Nova (idea 42) - accesorios adicionales
+Object.assign(ACC,{
+  corbata:'<path d="M96 74l4-24 8 24z" fill="#ff2fae"/>',
+  mochila:'<path d="M84 84c-6 0-11 5-11 11v10c0 6 5 11 11 11s11-5 11-11v-10c0-6-5-11-11-11z" fill="#6d4aff"/>',
+  libro:'<path d="M130 74h-24c-2 0-4 2-4 4v12c0 2 2 4 4 4h24c2 0 4-2 4-4v-12c0-2-2-4-4-4z" fill="#ffeb3b"/><path d="M118 74h-12" stroke="#fff" stroke-width="2"/>'
+});
+
+// Sonidos por tema (idea 44)
+const themeSounds={scene:{ding:[880,1100],mood:[600,700]},dark:{ding:[500,650],mood:[400,500]},light:{ding:[660,880],mood:[500,600]}};
+const ding0=ding;
+ding=()=>{
+  if(get('mute'))return;
+  const t=themeSounds[get('theme','auto')]||themeSounds.light;
+  actx||=new AudioContext();
+  t.ding.forEach((f,i)=>{const o=actx.createOscillator();const g=actx.createGain();const ti=actx.currentTime+i*.12;o.frequency.value=f;g.gain.setValueAtTime(.06,ti);g.gain.exponentialRampToValueAtTime(.001,ti+.25);o.connect(g).connect(actx.destination);o.start(ti);o.stop(ti+.25)});
+};
+
+// Bloqueo con PIN (idea 51)
+function checkPin(){
+  if(!get('pin'))return true;
+  const entered=prompt('Introduce tu PIN para continuar:');
+  if(entered===get('pin'))return true;
+  say(project(),'❌ PIN incorrecto','assistant');return false;
+}
+commands.pin=(a,p)=>{
+  if(!a){const cur=get('pin');say(p,cur?'🔒 PIN configurado. Usa /pin quitar para eliminarlo.':'🔒 No hay PIN configurado. Usa /pin <número> para crear uno.','assistant');return}
+  if(a==='quitar'){localStorage.removeItem('pin');say(p,'🔓 PIN eliminado','assistant');return}
+  if(/^\d{4,8}$/.test(a)){localStorage.setItem('pin',a);say(p,'🔒 PIN configurado: '+a,'assistant');return}
+  say(p,'❌ El PIN debe tener 4-8 dígitos','assistant');
+};
+const sendOrig=$('send').onclick;
+$('send').onclick=async()=>{if(!checkPin())return;sendOrig();};
+
+// Elegir modelo por chat (idea 53)
+commands.modelo=(a,p)=>{
+  const m=mind();if(!a){const cur=p.model||'predeterminado';say(p,'🤖 Modelo actual: '+cur+'\nUsa: /modelo groq /modelo gemini /modelo openrouter /modelo <nombre>','assistant');return}
+  p.model=a;touch(p);say(p,'🤖 Modelo para este chat: '+a,'assistant');
+};
+
+// Descargar proyecto en zip (idea 57)
+commands.zip=(a,p)=>{
+  const files=p.files||{};const names=Object.keys(files);
+  if(!names.length){say(p,'No hay archivos para descargar. Crea una web primero.','assistant');return}
+  let zip='PK\x03\x04'+'\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00';
+  names.forEach(n=>{const content=files[n];const enc=unescape(encodeURIComponent(content));zip+='PK\x03\x04'+'\x14\x00\x08\x00\x00\x00\x00\x00\x00\x00'+String.fromCharCode(n.length%256,0)+String.fromCharCode(content.length%256,0)+n+enc;});
+  const blob=new Blob([zip],{type:'application/zip'});
+  const url=URL.createObjectURL(blob);const link=el('a','',{download:(p.name||'proyecto')+'.zip',href:url});document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+  say(p,'📦 Proyecto descargado como .zip','assistant');
+};
