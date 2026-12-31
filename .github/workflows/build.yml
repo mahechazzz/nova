@@ -42,19 +42,21 @@ jobs:
         with: {node-version: 24}
       - uses: actions/setup-java@v5
         with: {distribution: temurin, java-version: "21"}
-      - env: {NAME: "${{ github.event.repository.name }}"}
+      - env: {NAME: "${{ github.event.repository.name }}", KEYSTORE: "${{ secrets.KEYSTORE }}", RUN: "${{ github.run_number }}"}
         run: |
           set -eo pipefail
           {
           mkdir app && cp -r www app/ && cd app
           npm init -y
-          npm i @capacitor/core@latest @capacitor/android@latest @capacitor/local-notifications@latest @capacitor-community/text-to-speech@latest
+          npm i @capacitor/core@latest @capacitor/android@latest @capacitor/local-notifications@latest @capacitor/filesystem@latest @capacitor/share@latest @capacitor-community/text-to-speech@latest
           npm i -D @capacitor/cli@latest
           ID=$(echo "$NAME" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')
           echo "{\"appId\":\"com.nova.a$ID\",\"appName\":\"$NAME\",\"webDir\":\"www\"}" > capacitor.config.json
           npx cap add android
           sed -i 's#</manifest>#<uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/><queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries></manifest>#' android/app/src/main/AndroidManifest.xml
+          sed -i "s/versionCode 1/versionCode $RUN/" android/app/build.gradle
           cd android && ./gradlew assembleDebug
+          if [ -n "$KEYSTORE" ]; then echo "$KEYSTORE" | base64 -d > /tmp/n.p12; $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner sign --ks /tmp/n.p12 --ks-pass pass:android --ks-key-alias nova app/build/outputs/apk/debug/app-debug.apk; fi
           } 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
       - if: failure()
         run: echo "::error::$(tail -c 3000 build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')"
