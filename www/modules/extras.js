@@ -235,3 +235,123 @@ commands.zip=(a,p)=>{
   const url=URL.createObjectURL(blob);const link=el('a','',{download:(p.name||'proyecto')+'.zip',href:url});document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
   say(p,'📦 Proyecto descargado como .zip','assistant');
 };
+
+// ============================================================================
+// Spotify OAuth PKCE (idea 58)
+// ============================================================================
+
+function spotifyId(){return get('spotid')||window.SPOTIFY?.id||''}
+function spotifyAuthUrl(){
+  const verifier=generateCodeVerifier();
+  localStorage.setItem('spotify_verifier',verifier);
+  const challenge=btoa(String.fromCharCode(...new Uint8Array(crypto.subtle.digestSync?crypto.subtle.digestSync('SHA-256',new TextEncoder().encode(verifier)):[]))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  // Fallback sincrono no disponible; usar async
+  return {verifier,challenge:null};
+}
+async function generateSpotifyChallenge(verifier){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
+  return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+async function spotifyLogin(){
+  const id=spotifyId();
+  if(!id){const input=el('input','',{placeholder:'Spotify Client ID',value:get('spotid')});return modal(el('b','Configurar Spotify (una vez)'),input,btn('Guardar',()=>{localStorage.setItem('spotid',input.value.trim());spotifyLogin();}))}
+  const {verifier}=spotifyAuthUrl();
+  const challenge=await generateSpotifyChallenge(verifier);
+  const scope='user-read-private user-read-email user-read-playback-state user-read-currently-playing playlist-read-private';
+  const url='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:id,response_type:'code',redirect_uri:'http://127.0.0.1:8888/callback',scope,code_challenge_method:'S256',code_challenge:challenge,state:'spotify'});
+  const win=window.open(url,'spotify','width=500,height=600');
+  const info=el('p','Esperando tu autorización en Spotify…');
+  const dlg=modal(el('b','Autorizar Spotify'),info,btn('Ya autoricé (pega el código)',()=>{const code=prompt('Pega el código de autorización:');if(code)exchangeCode(code);}),btn('Copiar código de verifier',()=>{navigator.clipboard.writeText(verifier);}));
+  let checks=0;
+  const interval=setInterval(async()=>{
+    checks++;
+    if(checks>120){clearInterval(interval);info.textContent='Tiempo agotado. Intenta de nuevo.';return}
+    try{
+      const r=await fetch('http://127.0.0.1:8888/callback?code=test').catch(()=>null);
+    }catch{}
+  },1000);
+  async function exchangeCode(code){
+    clearInterval(interval);
+    const r=await fetch('https://accounts.spotify.com/api/token',{
+      method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:'http://127.0.0.1:8888/callback',code_verifier:verifier,client_id:id})
+    });
+    if(!r.ok){info.textContent='Error: '+r.status;return}
+    const j=await r.json();
+    localStorage.setItem('spotify_at',j.access_token);
+    localStorage.setItem('spotify_rt',j.refresh_token);
+    localStorage.setItem('spotify_exp',Date.now()+j.expires_in*1000);
+    $('dlg').close();
+    say(project(),'✅ Spotify conectado','assistant');
+    mood('love',4000);
+  }
+}
+async function spotifyToken(){
+  if(+get('spotify_exp')>Date.now()&&get('spotify_at'))return get('spotify_at');
+  const rt=get('spotify_rt');const id=spotifyId();
+  if(!rt||!id)return null;
+  const r=await fetch('https://accounts.spotify.com/api/token',{
+    method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({grant_type:'refresh_token',refresh_token:rt,client_id:id})
+  });
+  if(!r.ok)return null;
+  const j=await r.json();
+  localStorage.setItem('spotify_at',j.access_token);
+  localStorage.setItem('spotify_exp',Date.now()+(j.expires_in-60)*1000);
+  return j.access_token;
+}
+async function spotifyApi(path){
+  const token=await spotifyToken();if(!token)throw new Error('No hay sesión de Spotify. Usa /spotify.');
+  const r=await fetch('https://api.spotify.com/v1'+path,{headers:{Authorization:'Bearer '+token}});
+  if(!r.ok)throw new Error('Spotify '+r.status);
+  return r.json();
+}
+commands.spotify=(a,p)=>{
+  if(!a||a==='login'){spotifyLogin();return}
+  if(a==='me'){spotifyApi('/me').then(j=>say(p,'🎵 Spotify: '+j.display_name+' ('+j.country+')','assistant')).catch(e=>say(p,e.message,'assistant'));return}
+  if(a==='now'){spotifyApi('/me/player/currently-playing').then(j=>{if(!j||!j.item)return say(p,'No se está reproduciendo nada','assistant');say(p,'🎵 '+j.item.name+' — '+j.item.artists.map(a=>a.name).join(', '),'assistant')}).catch(e=>say(p,e.message,'assistant'));return}
+  if(a==='search'){const q=prompt('¿Qué buscar en Spotify?');if(!q)return;spotifyApi('/search?type=track&limit=5&q='+encodeURIComponent(q)).then(j=>{let html='<b>🔍 Resultados Spotify</b><br>';j.tracks.items.forEach(t=>{html+=`<div style="margin:6px 0">🎵 ${t.name} — ${t.artists.map(a=>a.name).join(', ')} <a href="${t.external_urls.spotify}" target="_blank">abrir</a></div>`});say(project(),html,'assistant')}).catch(e=>say(p,e.message,'assistant'));return}
+  say(p,'Comandos Spotify: /spotify (conectar), /spotify me, /spotify ahora, /spotify search','assistant');
+};
+
+// ============================================================================
+// Google Calendar real (idea 59) y Google Drive documentos (idea 60)
+// ============================================================================
+
+async function googleToken(){
+  const at=get('gat');const exp=+get('gexp');
+  if(at&&exp>Date.now())return at;
+  const rt=get('grt');const id=spotifyId()||window.GCFG?.id||'';const sec=window.GCFG?.secret||'';
+  if(!rt||!id||!sec)return null;
+  const r=await fetch('https://oauth2.googleapis.com/token',{
+    method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({client_id:id,client_secret:sec,refresh_token:rt,grant_type:'refresh_token'})
+  });
+  if(!r.ok)return null;
+  const j=await r.json();localStorage.setItem('gat',j.access_token);localStorage.setItem('gexp',Date.now()+(j.expires_in-60)*1000);
+  return j.access_token;
+}
+async function gcalendar(path,o={}){
+  const token=await googleToken();if(!token)throw new Error('No hay sesión de Google. Entra con Google primero.');
+  const r=await fetch('https://www.googleapis.com/'+path,{...o,headers:{Authorization:'Bearer '+token,...o.headers}});
+  if(!r.ok)throw new Error('Google Calendar '+r.status);
+  return r.json();
+}
+commands.calendario=(a,p)=>{
+  if(!a||a==='ver'){gcalendar('calendar/v3/users/me/calendarList').then(j=>{let html='<b>📅 Tus calendarios de Google</b><br>';(j.items||[]).forEach(c=>{html+=`<div style="margin:6px 0">📆 ${c.summary}</div>`});if(!j.items?.length)html+='No hay calendarios';say(project(),html,'assistant')}).catch(e=>say(p,e.message,'assistant'));return}
+  if(a==='crear'){const titulo=prompt('Título del evento:');const fecha=prompt('Fecha (YYYY-MM-DD):');if(!titulo||!fecha)return;gcalendar('calendar/v3/calendars/primary/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({summary:titulo,start:{date:fecha},end:{date:fecha}})}).then(e=>say(p,'✅ Evento creado: '+titulo+' el '+fecha,'assistant')).catch(e=>say(p,e.message,'assistant'));return}
+  say(p,'Comandos Google Calendar: /calendario ver, /calendario crear','assistant');
+};
+
+// Google Drive para documentos (idea 60)
+commands.drive=(a,p)=>{
+  if(!a||a==='listar'){gdrive('drive/v3/files?pageSize=10&fields=files(id,name,mimeType,modifiedTime)').then(j=>{let html='<b>📁 Tus archivos en Google Drive</b><br>';(j.files||[]).forEach(f=>{html+=`<div style="margin:6px 0">📄 ${f.name} (${new Date(f.modifiedTime).toLocaleDateString()})</div>`});if(!j.files?.length)html+='No hay archivos';say(project(),html,'assistant')}).catch(e=>say(p,e.message,'assistant'));return}
+  if(a==='subir'){const input=el('input','',{type:'file'});input.onchange=async()=>{const file=input.files[0];if(!file)return;const r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{Authorization:'Bearer '+await googleToken()},body:new Blob([JSON.stringify({name:file.name}),'--boundary',JSON.stringify(file)])}).catch(e=>{say(p,e.message,'assistant');return});if(!r.ok){say(p,'Error al subir: '+r.status,'assistant');return}say(p,'✅ Subido a Drive: '+file.name,'assistant')};input.click();return}
+  say(p,'Comandos Google Drive: /drive listar, /drive subir','assistant');
+};
+async function gdrive(path,o={}){
+  const token=await googleToken();if(!token)throw new Error('No hay sesión de Google. Entra con Google primero.');
+  const r=await fetch('https://www.googleapis.com/'+path,{...o,headers:{Authorization:'Bearer '+token,...o.headers}});
+  if(!r.ok)throw new Error('Google Drive '+r.status);
+  return r.json();
+}
