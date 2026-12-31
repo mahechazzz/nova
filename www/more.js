@@ -59,3 +59,7 @@ const ai2=ai;ai=async(s,p,strong)=>{if(strong||!s.startsWith('Eres Nova'))return
 const h2=handle;handle=async(p,t)=>{next=null;await h2(p,t);for(let i=0;i<3&&agent&&next;i++){const n=next;next=null;step(project(),'Siguiente paso: '+n);await h2(project(),'Continúa con este paso: '+n)}if(/gracias|te quiero/i.test(t))setTimeout(()=>mood('love',4000),100)};
 $('cfg').before(btn('👤 Mi cuenta',account),btn('🎨 Temas y avatar',studio));
 render();
+// Nova flota arriba a la derecha sin ocupar espacio
+document.head.append(el('style','#app{position:relative}#av,#av.big{position:absolute;right:14px;height:64px;margin:0;z-index:4}'));
+const place=()=>$('av').style.top=$('view').offsetTop+4+'px';
+const render2=render;render=()=>{render2();place()};addEventListener('resize',place);render();
