@@ -2,6 +2,7 @@ const CACHE='nova-v1';
 const ASSETS=[
   './index.html',
   './icon.svg',
+  './icon.png',
   './manifest.json',
   './modules/utils.js',
   './modules/sync.js',

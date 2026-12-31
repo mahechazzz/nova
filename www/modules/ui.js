@@ -21,7 +21,8 @@ svg.ring{width:140px;align-self:center;flex:none}
 #av.mini{height:32px;opacity:0.5}
 #av.mini:hover{opacity:1;height:48px}
 #av-toggle{position:absolute;right:12px;top:76px;z-index:51;background:var(--tx);color:var(--bg);border-radius:50%;width:28px;height:28px;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0.6;transition:opacity .2s}
-#av-toggle:hover{opacity:1}`;
+#av-toggle:hover{opacity:1}
+.side-backdrop{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.35);display:none;backdrop-filter:blur(2px)}`;
 document.head.append(css);
 
 const theme=t=>{document.documentElement.dataset.theme=t;localStorage.setItem('theme',t)};
@@ -288,18 +289,20 @@ function alerts(){
   })),el('small','El resumen llega a las 21:00.'));
 }
 
-// --- Barra lateral en móvil (cerrar al tocar) ---
+// --- Barra lateral en móvil: backdrop para cerrar al tocar fuera ---
 const side=document.querySelector('aside');
-const toggle=()=>document.body.classList.toggle('open');
+const openSide=()=>{document.body.classList.add('open');bd.style.display='block'};
+const closeSide=()=>{document.body.classList.remove('open');bd.style.display='none'};
+const bd=el('div','',{className:'side-backdrop',style:'display:none'});
+bd.onclick=closeSide;
+document.body.insertBefore(bd,side);
 
-const x=btn('✕',toggle);
+const x=btn('✕',closeSide);
 x.id='x';
 x.title='Cerrar barra';
 side.prepend(x);
 
-$('view').addEventListener('click',()=>{
-  if(innerWidth<=760) document.body.classList.remove('open');
-});
+$('menu').onclick=()=>document.body.classList.contains('open')?closeSide():openSide();
 
 // --- Detener reemplaza a enviar ---
 const send0=$('send').onclick;

@@ -133,6 +133,8 @@ render=()=>{
   Object.assign(ACC,mine());
   render3();
   card();
+  const bd=document.querySelector('.side-backdrop');
+  if(bd&&!document.body.classList.contains('open'))bd.style.display='none';
 };
 wear(get('acc','ninguno'));
 render();
