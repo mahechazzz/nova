@@ -28,7 +28,7 @@ const sel=el('select','',{onchange:()=>theme(sel.value)});
 ['auto','light','dark','scene'].forEach((v,i)=>sel.append(el('option',['Tema automático','Claro','Oscuro','Scene 🐆'][i],{value:v})));
 sel.value=get('theme','auto');
 
-let talk=false, lastStream;
+let talk=false;
 const talkB=btn('🎙 Modo conversación',()=>{
   talk=!talk;
   voice=talk;
@@ -45,13 +45,6 @@ $('cfg').before(sel,talkB,btn('🗄 Base compartida',()=>{
     $('dlg').close();
   }));
 }));
-
-// --- Detener y respuestas en vivo ---
-const stop=btn('■ Detener',()=>ctl?.abort());
-stop.hidden=true;
-$('status').after(stop);
-stop.style.alignSelf='center';
-setInterval(()=>stop.hidden=!busy,300);
 
 // --- Temas creados por ti o por Nova ---
 const VARS=['bg','side','soft','tx','line','y'];
@@ -371,16 +364,6 @@ const label=()=>mode.textContent=agent?'🤖 Agente':'💬 Asistente';
 label();
 $('see').before(mode);
 
-// --- IA envoltorio planner (estilo y OPEN) ---
-const ai3=ai;
-ai=async(s,p,strong)=>{
-  const planner=!strong&&s.startsWith('Eres Nova');
-  if(planner) s+=' Estilo: alegre y directa, extensión media según el tema. Para estudiar (sobre todo programación): quizzes, resúmenes y explicaciones paso a paso. · @@OPEN|url https (para abrir Spotify, Instagram, Drive o Google Calendar; solo puedes abrir el enlace, no manejar el dispositivo)';
-  if(busy) step(project(),strong?'Generando con la IA (puede tardar)':'Interpretando tu pedido');
-  const raw=await ai3(s,p,strong);
-  return planner?raw.replace(/^\W*@@OPEN\|(https:\S+).*$/gm,'Abrir: $1'):raw;
-};
-
 // --- Google Calendar (enlace) y resumen diario ---
 const cal=r=>{
   const f=t=>new Date(t).toISOString().replace(/[-:]|\.\d{3}/g,'');
@@ -393,10 +376,6 @@ function summary(){
   const r=reminders().filter(x=>new Date(x.at).toDateString()===today);
   return `☀️ Tu resumen de hoy\nAvisos: ${r.map(x=>x.text).join(', ')||'ninguno'}\nPendientes: ${m.tasks.join(', ')||'ninguno'}`;
 }
-
-// --- Voz más natural ---
-const speak1=speak;
-speak=t=>speak1(t.replace(/```[\s\S]*?```/g,' código en pantalla. ').replace(/https?:\S+|[\p{Extended_Pictographic}*#_`]/gu,''));
 
 if(window.speechSynthesis){
   const s0=speechSynthesis.speak.bind(speechSynthesis);

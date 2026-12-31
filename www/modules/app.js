@@ -24,9 +24,6 @@ function data(){
   return d;
 }
 
-// --- Extras (flashcards, notas, hábitos de la IA) ---
-const extras=[];
-
 // ============================================================================
 // Envoltorio de handle — extra.js (ctl, AbortController, extras, datos)
 // ============================================================================

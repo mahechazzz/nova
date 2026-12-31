@@ -1,0 +1,26 @@
+{
+  "name": "nova",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mahechazzz/nova.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/mahechazzz/nova/issues"
+  },
+  "homepage": "https://github.com/mahechazzz/nova#readme",
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}

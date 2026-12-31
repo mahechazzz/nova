@@ -44,7 +44,7 @@ dialog{border:1px solid var(--line);border-radius:18px;background:var(--bg);colo
 <g class="fx think" fill="var(--y)"><circle cx="155" cy="50" r="4"/><circle cx="170" cy="36" r="6"/><circle cx="185" cy="18" r="8"/></g>
 <g class="fx"></g><g class="fx work" fill="none" stroke="var(--y)"><circle cx="172" cy="40" r="13" stroke-width="8" stroke-dasharray="6 4"/></g>
 <g class="fx done" fill="none" stroke="#30d158" stroke-width="8" stroke-linecap="round"><path d="M154 40l11 12 23-27"/></g>
-<g class="fx spark" stroke="var(--y)" stroke-width="5" stroke-linecap="round"><path d="M22 42l16 10M34 22l9 17M14 64l18 3"/></g></svg>
+<g class="fx spark" stroke="var(--y)" stroke-width="5" stroke-linecap="round"><path d="M22 42l16 10M34 22l9 17M14 64l18 3"/></g><g id="acc"></g></svg>
 <main id="view"></main><div id="status"></div>
 <footer><div class="box"><button class="ic" id="clip" title="Adjuntar" aria-label="Adjuntar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="ic" id="mic" title="Hablar" aria-label="Hablar"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="ic" id="spk" title="Leer respuestas" aria-label="Leer respuestas"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg></button><input id="up" type="file" accept="image/*,.pdf,.txt,.md,.csv,.json,.js,.py,.html" hidden><textarea id="q" rows="1" placeholder="Pregunta lo que quieras"></textarea><button class="ic" id="send" title="Enviar" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></footer>
 </div><section id="panel"><div class="chips"><button id="vp">Vista previa</button><button id="vc">Código</button><button id="pub">🚀 Publicar</button><button id="px">✕</button></div><div id="pbody"></div></section><dialog id="dlg"></dialog>
@@ -59,7 +59,6 @@ const file=(repo,path)=>gh(`/repos/${repo}/contents/${path}`).catch(e=>{if(e.sta
 async function put(repo,path,text){const old=await file(repo,path);await gh(`/repos/${repo}/contents/${path}`,'PUT',{message:'Nova: '+path,content:enc(text),sha:old?.sha})}
 const me=async()=>(await gh('/user')).login;
 
-const apis=()=>JSON.parse(get('apis','[]'));
 async function ai(system,prompt,strong){const errors=[];
  const chat=(name,key,url,model)=>({name,key,url,model}), gem=chat('gemini',get('gemini'),'','gemini-3.8-flash'),
  groq=['groq','groq2'].map(k=>chat(k,get(k),'https://api.groq.com/openai/v1','openai/gpt-oss-20b')),
@@ -219,29 +218,6 @@ async function schedule(){const n=native();if(!n)return;const L=n.LocalNotificat
  const next=reminders().filter(r=>r.at>Date.now());if(next.length)await L.schedule({notifications:next.map(r=>({id:r.id,title:'Nova ✨',body:r.text,schedule:{at:new Date(r.at),allowWhileIdle:true}}))})}
 setInterval(()=>{const fired=JSON.parse(get('fired','[]'));for(const r of reminders())if(r.at<=Date.now()&&r.at>Date.now()-864e5&&!fired.includes(r.id)){fired.push(r.id);localStorage.setItem('fired',JSON.stringify(fired));
  if(!native()&&window.Notification)new Notification('Nova ✨',{body:r.text});say(project(),'⏰ ¡Recordatorio! '+r.text);mood('happy',6000)}},15000);
-let voice=get('voice')==='1';const icon=()=>$('spk').classList.toggle('on',voice);icon();
-$('spk').onclick=()=>{voice=!voice;localStorage.setItem('voice',voice?'1':'0');icon()};
-function speak(text){if(!voice)return;const n=native();if(n)n.TextToSpeech.speak({text,lang:'es-ES'}).catch(()=>{});else speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text),{lang:'es-ES'}))}
-let rec;$('mic').onclick=async()=>{const key=get('groq')||get('groq2');if(rec){rec.stop();return}
- if(!key)return alert('La voz necesita una clave de Groq en ⚙.');
- try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>parts.push(e.data);
-  rec.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());rec=null;$('mic').classList.remove('on');
-   const form=new FormData();form.append('file',new Blob(parts,{type:'audio/webm'}),'voz.webm');form.append('model','whisper-large-v3-turbo');form.append('language','es');
-   const r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+key},body:form});
-   if(!r.ok)return alert('No pude transcribir: '+r.status);$('q').value=(await r.json()).text;$('send').onclick()};
-  rec.start();$('mic').classList.add('on');mood('curious')}catch(e){rec=null;alert('No pude usar el micrófono: '+e.message)}};
-let att;$('clip').onclick=()=>$('up').click();
-$('up').onchange=()=>{const f=$('up').files[0];$('up').value='';if(!f)return;if(f.size>8e6)return alert('Máximo 8 MB.');
- const binary=/^image\/|pdf$/.test(f.type),r=new FileReader();r.onload=()=>{att={name:f.name,mime:f.type,binary,data:binary?r.result.split(',')[1]:r.result.slice(0,20000)};$('status').textContent='📎 '+f.name+' listo: escribe qué hago con él'};
- binary?r.readAsDataURL(f):r.readAsText(f)};
-async function gemini(body){if(!get('gemini'))throw new Error('Necesito una clave de Gemini en ⚙.');
- const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':get('gemini')},body:JSON.stringify(body)});
- if(!r.ok)throw new Error('Gemini '+r.status);return (await r.json()).candidates[0].content.parts.map(x=>x.text||'').join('')}
-async function search(query){for(const k of ['groq','groq2']){if(!get(k))continue;
-  const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+get(k)},body:JSON.stringify({model:'openai/gpt-oss-20b',messages:[{role:'user',content:'Busca y responde en español, breve y con enlaces: '+query}],tools:[{type:'browser_search'}],tool_choice:'required'})});
-  if(r.ok){const t=(await r.json()).choices[0].message.content;if(t)return t}}
- return gemini({contents:[{parts:[{text:query}]}],tools:[{google_search:{}}]})}
-
 $('menu').onclick=()=>document.body.classList.toggle('open');$('folders').onclick=folders;$('cfg').onclick=()=>$('gear').onclick();
 $('new').onclick=()=>{newProject('Chat nuevo');tab='Chat';document.body.classList.remove('open');render()};
 $('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('send').onclick()}};
@@ -253,4 +229,4 @@ $('send').onclick=async()=>{const text=$('q').value.trim();if(!text||busy)return
  await sync().catch(e=>step(project(),'Sincronización pendiente: '+e.message));busy=$('send').disabled=false;$('status').textContent='';render()};
 $('q').oninput=()=>{if(!busy)mood('curious',1500)};$('av').onclick=()=>{if(!busy)mood('happy',2500)};
 mood('happy',3000);render();sync().then(schedule).catch(e=>step(project(),e.message));
-</script><script src="modules/sync.js"></script><script src="modules/ai.js"></script><script src="modules/ui.js"></script><script src="modules/voice.js"></script><script src="modules/docs.js"></script><script src="modules/app.js"></script></html>
+</script><script src="modules/utils.js"></script><script src="modules/sync.js"></script><script src="modules/ai.js"></script><script src="modules/ui.js"></script><script src="modules/voice.js"></script><script src="modules/docs.js"></script><script src="modules/app.js"></script></html>
