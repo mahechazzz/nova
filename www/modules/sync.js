@@ -11,10 +11,16 @@ function merge3(base=[],a=[],b=[],key=x=>x,join){
   const map=l=>new Map(l.map(x=>[key(x),x])),
         o=map(base), m=map(a), n=map(b),
         same=(x,y)=>JSON.stringify(x)===JSON.stringify(y), out=[];
-  for(const k of new Set([...m.keys(),...n.keys()])){
+  for(const k of new Set([...o.keys(),...m.keys(),...n.keys()])){
     const x=m.get(k), y=n.get(k), z=o.get(k);
-    if(o.has(k)&&(!m.has(k)||!n.has(k))) continue;
-    out.push(x===undefined?y:y===undefined?x:join?join(z,x,y):same(x,z)?y:x);
+    if(x===undefined&&y===undefined) continue;
+    if(z===undefined) out.push(x!==undefined?x:y);
+    else if(x===undefined) out.push(y);
+    else if(y===undefined) out.push(x);
+    else if(same(x,z)&&same(y,z)) out.push(x);
+    else if(same(x,z)) out.push(y);
+    else if(same(y,z)) out.push(x);
+    else out.push(join?join(z,x,y):y);
   }
   return out;
 }

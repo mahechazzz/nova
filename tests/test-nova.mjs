@@ -47,7 +47,7 @@ const result = await page.evaluate(() => {
 
 console.log('Resultado sincronización:', JSON.stringify(result));
 
-const expectedTasks = ['b', 'cel', 'pc'];
+const expectedTasks = ['a', 'b', 'cel', 'pc'];
 const expectedDays = ['1', '2', '3'];
 const tasksOk = JSON.stringify(result[0]) === JSON.stringify(expectedTasks);
 const daysOk = JSON.stringify(result[1]) === JSON.stringify(expectedDays);
