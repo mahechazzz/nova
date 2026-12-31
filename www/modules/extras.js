@@ -355,3 +355,51 @@ async function gdrive(path,o={}){
   if(!r.ok)throw new Error('Google Drive '+r.status);
   return r.json();
 }
+
+// ============================================================================
+// Wishlist de pareja - estética scene, jaguar rosa brillante
+// ============================================================================
+
+function wishlistKey(){return 'wishlist_'+(get('wl_partner')||'pareja')}
+function wishlist(){return JSON.parse(get(wishlistKey(),'[]'))}
+function saveWishlist(w){localStorage.setItem(wishlistKey(),JSON.stringify(w));touch(mind());}
+
+function renderWishlist(){
+  const w=wishlist();const me=get('wl_name')||'Persona 1';
+  let html='<div style="background:radial-gradient(circle,#000 22%,transparent 24%) 0 0/46px 46px,radial-gradient(circle,#ff2fae99 30%,transparent 33%) 0 0/46px 46px,radial-gradient(circle,#ff2fae55 20%,transparent 23%) 23px 19px/58px 52px,#14000d;padding:20px;border-radius:16px;border:2px solid #ff2fae;color:#ffe6f6;font-family:system-ui">';
+  html+='<h1 style="color:#ff2fae;text-align:center">💕 Wishlist de Pareja</h1>';
+  html+='<div style="text-align:center;margin-bottom:16px">Tú: <b>'+me+'</b> | <button onclick="setPartnerName()">Cambiar nombre</button></div>';
+  html+='<div style="display:flex;gap:8px;margin-bottom:16px">';
+  html+='<input id="wl_objeto" placeholder="Objeto" style="padding:8px;border-radius:8px;border:none;flex:1">';
+  html+='<input id="wl_peticion" placeholder="Petición" style="padding:8px;border-radius:8px;border:none;flex:2">';
+  html+='<input id="wl_foto" placeholder="Foto URL (opcional)" style="padding:8px;border-radius:8px;border:none;flex:2">';
+  html+='<input id="wl_link" placeholder="Link (opcional)" style="padding:8px;border-radius:8px;border:none;flex:2">';
+  html+='<button onclick="addWish()" style="padding:8px 16px;border-radius:8px;background:#ff2fae;border:none;color:#fff;cursor:pointer">Agregar</button>';
+  html+='</div>';
+  html+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px">';
+  w.forEach((d,i)=>{html+=`<div style="background:#4a0a33;border-radius:12px;padding:12px;border:1px solid #ff2fae;position:relative">${d.cumplido?'<div style="position:absolute;top:-8px;right:-8px;background:#39ff14;color:#000;padding:2px 8px;border-radius:12px;font-size:10px">✅ Cumplido</div>':''}<div style="font-size:11px;color:#ff2fae;margin-bottom:4px">${d.por||me}</div><div style="font-weight:bold;margin-bottom:6px">${d.objeto}</div><div style="font-size:13px;color:#ffe6f6;margin-bottom:8px">${d.peticion}</div>${d.foto?'<img src="'+d.foto+'" style="width:100%;border-radius:8px;margin-bottom:8px">':''}${d.link?'<a href="'+d.link+'" target="_blank" style="color:#39ff14">🔗 Ver link</a><br>':''}<button onclick="toggleWish('+i+')" style="padding:4px 8px;border-radius:6px;border:none;background:'+(d.cumplido?'#39ff14':'#ff2fae')+';color:'+(d.cumplido?'#000':'#fff')+';cursor:pointer;font-size:11px">${d.cumplido?'Desmarcar':'Cumplido'}</button> <button onclick="deleteWish('+i+')" style="padding:4px 8px;border-radius:6px;border:none;background:#ffe6f6;color:#000;cursor:pointer;font-size:11px">🗑</button></div>`});
+  html+='</div>';
+  html+='<div style="margin-top:16px;text-align:center"><button onclick="exportWishlist()" style="padding:8px 16px;border-radius:8px;background:#ff2fae;border:none;color:#fff;cursor:pointer;margin-right:8px">📤 Exportar wishlist</button> <button onclick="importWishlist()" style="padding:8px 16px;border-radius:8px;background:#39ff14;border:none;color:#000;cursor:pointer">📥 Importar</button></div>';
+  html+='</div>';
+  say(project(),html,'assistant');
+}
+
+function setPartnerName(){
+  const n=prompt('¿Cómo te llamas?',get('wl_name')||'Persona 1');if(n){localStorage.setItem('wl_name',n);renderWishlist();}}
+function addWish(){
+  const objeto=$('wl_objeto')?.value.trim();const peticion=$('wl_peticion')?.value.trim();const foto=$('wl_foto')?.value.trim();const link=$('wl_link')?.value.trim();
+  if(!objeto||!peticion){alert('Completa objeto y petición');return}
+  const w=wishlist();w.push({id:crypto.randomUUID(),objeto,peticion,foto,link,cumplido:false,por:get('wl_name')||'Persona 1',created:Date.now()});saveWishlist(w);
+  $('wl_objeto').value='';$('wl_peticion').value='';$('wl_foto').value='';$('wl_link').value='';
+  renderWishlist();
+}
+function toggleWish(i){const w=wishlist();w[i].cumplido=!w[i].cumplido;saveWishlist(w);renderWishlist();}
+function deleteWish(i){if(!confirm('¿Borrar este deseo?'))return;const w=wishlist();w.splice(i,1);saveWishlist(w);renderWishlist();}
+function exportWishlist(){const w=wishlist();const blob=new Blob([JSON.stringify(w,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=el('a','',{download:'wishlist-pareja.json',href:url});document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);}
+function importWishlist(){const input=el('input','',{type:'file',accept:'.json'});input.onchange=async()=>{const file=input.files[0];if(!file)return;const text=await file.text();try{const data=JSON.parse(text);if(Array.isArray(data)){saveWishlist(data);say(p,'✅ Wishlist importada: '+data.length+' deseos','assistant');renderWishlist()}else throw new Error('Formato inválido')}catch(e){say(p,'❌ Error al importar: '+e.message,'assistant')}};input.click();}
+commands.wishlist=(a,p)=>{
+  if(!a||a==='ver'){renderWishlist();return}
+  if(a==='compartir'){const w=wishlist();const data=btoa(unescape(encodeURIComponent(JSON.stringify(w))));const url=location.origin+location.pathname+'?wl='+data;say(p,'🔗 Tu enlace de wishlist (envíaselo a tu pareja):\n'+url,'assistant');return}
+  if(a==='importar'){importWishlist();return}
+  say(p,'Comandos wishlist: /wishlist (ver), /wishlist compartir (generar enlace), /wishlist importar (importar archivo)','assistant');
+};
