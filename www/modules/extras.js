@@ -33,3 +33,58 @@ const renderX=render;render=()=>{renderX();if(cur!==drafted){drafted=cur;$('q').
  const h=$('view').querySelector('h1'),t=new Date().getHours();if(h)h.textContent=(t<12?'Buenos días':t<19?'Buenas tardes':'Buenas noches')+', ¿en qué te ayudo?'};
 $('send').addEventListener('click',()=>{localStorage.removeItem('draft_'+cur);count.textContent=''});
 render();
+
+// ============================================================================
+// Estudio: flashcards con repaso espaciado, quizzes con puntuación, racha
+// ============================================================================
+
+// Flashcards con repaso espaciado (idea 26)
+mind().cards=mind().cards||[];
+function showCards(){
+  const m=mind();
+  const due=m.cards.filter(c=>!c.next||c.next<=Date.now());
+  if(!due.length){say(project(),'No hay flashcards para repasar hoy. Crea una con /card pregunta::respuesta','assistant');return}
+  let html='<b>🃏 Flashcards para repasar</b><br>';
+  due.forEach((c,i)=>{html+=`<div style="margin:8px 0"><b>Q${i+1}:</b> ${c.q}<br><button onclick="revealCard(${i})">Mostrar respuesta</button><div id="card${i}" style="margin-top:4px;display:none"></div></div>`});
+  say(project(),html,'assistant',{cards:due});
+}
+window.revealCard=function(i){
+  const m=mind();const due=m.cards.filter(c=>!c.next||c.next<=Date.now());const c=due[i];
+  const d=document.getElementById('card'+i);
+  d.innerHTML=`<b>A:</b> ${c.a}<br>`;
+  d.innerHTML+=`<button onclick="rateCard(${i},1)">❌ Difícil</button> <button onclick="rateCard(${i},2)">➡️ Bien</button> <button onclick="rateCard(${i},3)">✅ Fácil</button>`;
+  d.style.display='block';
+};
+window.rateCard=function(i,rating){
+  const m=mind();const due=m.cards.filter(c=>!c.next||c.next<=Date.now());const c=due[i];
+  const intervals=[1,3,7,14,30];const idx=intervals.indexOf(c.interval||1);const next=rating>=2?intervals[Math.min(idx+1,intervals.length-1)]:1;
+  c.interval=next;c.next=Date.now()+next*864e5;c.reviews=(c.reviews||0)+1;touch(m);
+  document.getElementById('card'+i).innerHTML+='<br><small>✅ Guardado. Repaso en '+next+' día(s).</small>';
+};
+
+// Racha de estudio (idea 28)
+function studyStreak(){
+  const m=mind();const now=Date.now();const today=new Date(now).toDateString();
+  if(!m.studyDates)m.studyDates=[];
+  if(m.studyDates.includes(today))return;
+  m.studyDates.push(today);m.studyDates=m.studyDates.slice(-365);touch(m);
+  let streak=0;for(let d=new Date(now);;d=new Date(d-864e5)){if(m.studyDates.includes(d.toDateString()))streak++;else break}
+  say(project(),'🔥 Racha de estudio: '+streak+' día(s) consecutivo(s)','assistant');
+}
+
+// Puntuación de quizzes (idea 27)
+mind().quizScore=mind().quizScore||0;
+function quizScore(points){
+  const m=mind();m.quizScore=(m.quizScore||0)+points;touch(m);
+  say(project(),'⭐ Puntos: +'+points+' (total: '+m.quizScore+')','assistant');
+}
+
+// Explicar errores de código (idea 25) - comando /explicar
+commands.explicar=(a,p)=>{
+  if(!a)return say(p,'Usa: /explicar <código o descripción del error>','assistant');
+  handle(p,'Explica este error de código en español, breve y directo, con cómo arreglarlo:\n\n'+a);
+};
+
+// Botón de repasar flashcards en la barra lateral
+const btnReview=btn('🃏 Repasar flashcards',()=>showCards());
+$('cfg').before(btnReview);
