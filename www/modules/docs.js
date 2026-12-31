@@ -1,5 +1,5 @@
 // ============================================================================
-// MÓDULO: documentos y adjuntos (sin funciones nuevas, solo reordenado)
+// MÓDULO: documentos y adjuntos (definiciones base)
 // Extraído de: plus.js
 // ============================================================================
 
@@ -89,48 +89,3 @@ async function exportDoc({type,title,src}){
 }
 
 let docs=[];
-
-const msg2=msg;
-msg=m=>{
-  const d=msg2(m);
-  if(m.doc){
-    d.append(btn('⬇ '+m.doc.title+' (.'+TYPES[m.doc.type][1]+')',()=>exportDoc(m.doc).catch(e=>alert(e.message)),'btn'));
-    if(m.doc.type==='image'){
-      d.append(el('img','',{src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(m.doc.src),style:'display:block;max-width:260px;border-radius:12px'}));
-    }
-  }
-  return d;
-};
-
-const ai4=ai;
-ai=async(s,p,strong)=>{
-  const planner=!strong&&s.startsWith('Eres Nova');
-  if(planner) s+=' Decide tú: si es una conversación o pregunta, solo responde; si es una tarea de varios pasos, ejecútala usando @@NEXT. · @@DOC|word, excel, slides o image|descripción completa (para documentos, hojas de cálculo, diapositivas, diseños o imágenes; NO uses @@CODE para esto)';
-  const raw=await ai4(s,p,strong);
-  return planner?raw.split('\n').filter(l=>{
-    const m=l.match(/^\W*@@DOC\|(\w+)\|(.*)$/);
-    if(m&&TYPES[m[1]]) docs.push([m[1],m[2]]);
-    return !m;
-  }).join('\n'):raw;
-};
-
-const h3=handle;
-handle=async(p,t)=>{
-  const got=files;
-  files=[];
-  chips();
-  docs=[];
-  if(got.some(f=>f.binary)){
-    step(p,'Leyendo '+got.length+' archivo(s)');
-    const out=await gemini({contents:[{parts:[...got.map(f=>f.binary?{inline_data:{mime_type:f.mime,data:f.data}}:{text:f.name+':\n'+f.data}),{text:t}]}]});
-    say(p,out);
-    return speak(out);
-  }
-  await h3(p,got.length?t+got.map(f=>`\nContenido de ${f.name}:\n${f.data}`).join(''):t);
-  for(const [type,d] of docs){
-    step(project(),'Creando tu archivo: '+type);
-    const src=(await ai(TYPES[type][0],d,true)).replace(/^\s*```\w*\n|```\s*$/g,'');
-    say(project(),'Tu archivo está listo:','assistant',{doc:{type,title:d.slice(0,40),src}});
-    party=true;
-  }
-};

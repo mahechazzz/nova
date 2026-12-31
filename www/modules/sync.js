@@ -3,6 +3,9 @@
 // Extraído de: fix.js, google.js, index.html, more.js
 // ============================================================================
 
+const gid=()=>window.GCFG?.id||get('gid');
+const gsec=()=>window.GCFG?.secret||get('gsec');
+
 // 1. Sincronización de datos personales (mezcla en vez de sobrescribir)
 function merge3(base=[],a=[],b=[],key=x=>x,join){
   const map=l=>new Map(l.map(x=>[key(x),x])),
