@@ -253,4 +253,4 @@ $('send').onclick=async()=>{const text=$('q').value.trim();if(!text||busy)return
  await sync().catch(e=>step(project(),'Sincronización pendiente: '+e.message));busy=$('send').disabled=false;$('status').textContent='';render()};
 $('q').oninput=()=>{if(!busy)mood('curious',1500)};$('av').onclick=()=>{if(!busy)mood('happy',2500)};
 mood('happy',3000);render();sync().then(schedule).catch(e=>step(project(),e.message));
-</script><script src="extra.js"></script><script src="more.js"></script><script src="ui.js"></script><script src="plus.js"></script></html>
+</script><script src="extra.js"></script><script src="more.js"></script><script src="ui.js"></script><script src="plus.js"></script><script src="fix.js"></script></html>
