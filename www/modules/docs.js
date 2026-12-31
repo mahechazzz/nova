@@ -38,6 +38,17 @@ const TYPES={
   slides:['Devuelve SOLO JSON [{"t":"título","b":["punto"]}].','pptx'],
   image:['Devuelve SOLO un SVG completo 1080x1080 con xmlns, diseño cuidado, sin imágenes externas.','png']
 };
+window.TYPES=TYPES;
+
+// Generar imágenes con IA gratuita (Pollinations, sin clave de API)
+async function generarImagenIA(prompt){
+  const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?width=1080&height=1080&nologo=true';
+  const r=await fetch(url,{method:'GET'});
+  if(!r.ok) throw new Error('No se pudo generar la imagen: '+r.status);
+  const blob=await r.blob();
+  return blob;
+}
+window.generarImagenIA=generarImagenIA;
 
 async function deliver(name,blob){
   const n=native();
