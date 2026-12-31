@@ -40,12 +40,12 @@ $('dlg').addEventListener('close',()=>saveVault().catch(e=>step(project(),e.mess
 // Google Calendar (enlace) y resumen diario
 const cal=r=>{const f=t=>new Date(t).toISOString().replace(/[-:]|\.\d{3}/g,'');return`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(r.text)}&dates=${f(r.at)}/${f(r.at+36e5)}`};
 function summary(){const m=mind(),today=new Date().toDateString(),r=reminders().filter(x=>new Date(x.at).toDateString()===today);return`☀️ Tu resumen de hoy\nAvisos: ${r.map(x=>x.text).join(', ')||'ninguno'}\nPendientes: ${m.tasks.join(', ')||'ninguno'}`}
-const schedule0=schedule;schedule=async()=>{await schedule0();const n=native();if(n)await n.LocalNotifications.schedule({notifications:[{id:1,title:'Nova ☀️',body:'Tu resumen del día está listo',schedule:{on:{hour:8,minute:0},allowWhileIdle:true}}]})};
-setTimeout(()=>{if(new Date().getHours()>=5&&get('summary')!==new Date().toDateString()&&(mind().tasks.length||reminders().length)){localStorage.setItem('summary',new Date().toDateString());say(project(),summary())}},4000);
+const schedule0=schedule;schedule=async()=>{await schedule0();const n=native();if(n)await n.LocalNotifications.schedule({notifications:[{id:1,title:'Nova ☀️',body:'Tu resumen del día está listo',schedule:{on:{hour:21,minute:0},allowWhileIdle:true}}]})};
+setTimeout(()=>{if(new Date().getHours()>=19&&get('summary')!==new Date().toDateString()&&(mind().tasks.length||reminders().length)){localStorage.setItem('summary',new Date().toDateString());say(project(),summary())}},4000);
 const render1=render;render=()=>{render1();if(tab==='Hoy'){$('view').prepend(el('div',summary(),{className:'m'}));reminders().filter(r=>r.at>Date.now()).forEach(r=>$('view').append(el('a','📅 A Google Calendar: '+r.text,{href:cal(r),target:'_blank',className:'btn'})))}};
 // voz más natural, sin leer emojis ni código
 const speak1=speak;speak=t=>speak1(t.replace(/```[\s\S]*?```/g,' código en pantalla. ').replace(/https?:\S+|[\p{Extended_Pictographic}*#_`]/gu,''));
-if(window.speechSynthesis){const s0=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=u=>{const v=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('es'));u.voice=v.find(x=>/natural|sabina|helena|paulina|google/i.test(x.name))||v[0]||null;u.pitch=1.1;u.rate=1.03;s0(u)}}
+if(window.speechSynthesis){const s0=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=u=>{const v=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('es'));u.voice=v.find(x=>/natural|sabina|helena|paulina|google/i.test(x.name))||v[0]||null;u.pitch=1;u.rate=.92;s0(u)}}
 // límites: descansa 60 s la clave que responde 429
 const cool={},fetch1=window.fetch;window.fetch=async(u,o={})=>{const id=String(u)+(o.headers?.Authorization||o.headers?.['x-goog-api-key']||'');if(cool[id]>Date.now())return new Response('',{status:429});const r=await fetch1(u,o);if(r.status===429)cool[id]=Date.now()+60000;return r};
 // apps: la prueba también pulsa los botones

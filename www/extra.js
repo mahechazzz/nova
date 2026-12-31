@@ -62,5 +62,5 @@ const gum=navigator.mediaDevices?.getUserMedia.bind(navigator.mediaDevices);
 if(gum)navigator.mediaDevices.getUserMedia=async c=>{lastStream=await gum(c);if(talk){const ac=new AudioContext(),an=ac.createAnalyser(),buf=new Uint8Array(an.fftSize);ac.createMediaStreamSource(lastStream).connect(an);let heard=0;
  const t=setInterval(()=>{an.getByteTimeDomainData(buf);const loud=buf.some(x=>Math.abs(x-128)>12);if(loud)heard=Date.now();if(!lastStream.active||(heard&&Date.now()-heard>1800)){clearInterval(t);ac.close();if(lastStream.active&&rec)rec.stop()}},150)}return lastStream};
 speak=text=>{if(!voice)return;const again=()=>{const wait=setInterval(()=>{if(!busy){clearInterval(wait);if(talk&&!rec)$('mic').onclick()}},500)},n=native();
- if(n)n.TextToSpeech.speak({text,lang:'es-ES'}).then(again,again);else speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text),{lang:'es-ES',onend:again}))};
+ if(n)n.TextToSpeech.speak({text,lang:'es-ES',rate:.92,pitch:1}).then(again,again);else speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text),{lang:'es-ES',onend:again}))};
 render();
