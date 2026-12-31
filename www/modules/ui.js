@@ -14,7 +14,14 @@ css.textContent=`
 .card{border:1px solid var(--line);border-radius:14px;padding:14px;margin:6px 0;cursor:pointer;background:var(--soft);white-space:normal;animation:in .4s}
 svg.ring{width:140px;align-self:center;flex:none}
 .cmp{display:flex;gap:8px;flex:1}
-.cmp iframe{width:50%}`;
+.cmp iframe{width:50%}
+#app{position:relative}
+#av,#av.big{position:absolute;right:12px;top:12px;height:48px;margin:0;z-index:50;cursor:pointer;opacity:0.85;transition:opacity .2s,height .3s var(--sp)}
+#av:hover{opacity:1;height:64px}
+#av.mini{height:32px;opacity:0.5}
+#av.mini:hover{opacity:1;height:48px}
+#av-toggle{position:absolute;right:12px;top:76px;z-index:51;background:var(--tx);color:var(--bg);border-radius:50%;width:28px;height:28px;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0.6;transition:opacity .2s}
+#av-toggle:hover{opacity:1}`;
 document.head.append(css);
 
 const theme=t=>{document.documentElement.dataset.theme=t;localStorage.setItem('theme',t)};
@@ -387,3 +394,39 @@ if(window.speechSynthesis){
     s0(u);
   }
 }
+
+// --- Avatar flotante: contraer/expandir para que no estorbe ---
+let avatarMini=false;
+const av=$('av');
+
+const toggleBtn=el('button','✕',{id:'av-toggle',title:'Contraer avatar'});
+toggleBtn.onclick=()=>{
+  avatarMini=!avatarMini;
+  av.classList.toggle('mini',avatarMini);
+  toggleBtn.textContent=avatarMini?'☰':'✕';
+  toggleBtn.title=avatarMini?'Expandir avatar':'Contraer avatar';
+};
+document.body.append(toggleBtn);
+
+const placeToggle=()=>{
+  const rect=av.getBoundingClientRect();
+  toggleBtn.style.left=(rect.right-10)+'px';
+  toggleBtn.style.top=rect.top+'px';
+};
+placeToggle();
+av.addEventListener('mouseenter',placeToggle);
+av.addEventListener('mouseleave',()=>{
+  if(!avatarMini) toggleBtn.style.opacity='0.3';
+});
+toggleBtn.addEventListener('mouseenter',()=>{toggleBtn.style.opacity='1'});
+toggleBtn.addEventListener('mouseleave',()=>{
+  if(!avatarMini) toggleBtn.style.opacity='0.6';
+});
+
+av.onclick=(e)=>{
+  e.stopPropagation();
+  avatarMini=!avatarMini;
+  av.classList.toggle('mini',avatarMini);
+  toggleBtn.textContent=avatarMini?'☰':'✕';
+  toggleBtn.title=avatarMini?'Expandir avatar':'Contraer avatar';
+};
