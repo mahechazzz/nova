@@ -1,4 +1,4 @@
-const CACHE='nova-v1';
+const CACHE='nova-v2';
 const ASSETS=[
   './index.html',
   './icon.svg',
@@ -10,7 +10,9 @@ const ASSETS=[
   './modules/ui.js',
   './modules/voice.js',
   './modules/docs.js',
-  './modules/app.js'
+  './modules/app.js',
+  './modules/extras.js',
+  './config.js'
 ];
 
 self.addEventListener('install',e=>{
@@ -19,6 +21,6 @@ self.addEventListener('install',e=>{
 
 self.addEventListener('fetch',e=>{
   e.respondWith(
-    caches.match(e.request).then(r=>r||fetch(e.request))
+    fetch(e.request).catch(()=>caches.match(e.request))
   );
 });

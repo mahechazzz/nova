@@ -266,7 +266,7 @@ $('send').onclick=async()=>{const text=$('q').value.trim();if(!text||busy)return
  await sync().catch(e=>step(project(),'Sincronización pendiente: '+e.message));busy=$('send').disabled=false;$('send').classList.remove('sending');$('status').textContent='';$('sync-status').textContent='';render()};
 $('q').oninput=()=>{if(!busy)mood('curious',1500);$('q').style.height='auto';$('q').style.height=Math.min($('q').scrollHeight,200)+'px'};$('av').onclick=()=>{if(!busy)mood('happy',2500)};
 if(get('compact')==='1')document.body.classList.add('compact');mood('happy',3000);render();sync().then(schedule).catch(e=>step(project(),e.message));
-</script><script src="modules/utils.js"></script><script src="modules/sync.js"></script><script src="modules/ai.js"></script><script src="modules/ui.js"></script><script src="modules/voice.js"></script><script src="modules/docs.js"></script><script src="modules/app.js"></script>
+</script><script src="config.js"></script><script src="modules/utils.js"></script><script src="modules/sync.js"></script><script src="modules/ai.js"></script><script src="modules/ui.js"></script><script src="modules/voice.js"></script><script src="modules/docs.js"></script><script src="modules/app.js"></script><script src="modules/extras.js"></script>
 <script>
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').catch(()=>{});

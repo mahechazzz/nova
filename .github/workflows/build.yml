@@ -10,7 +10,7 @@ jobs:
         with: {node-version: 24}
       - run: npm init -y && npm install playwright --save-dev
       - run: npx playwright install chromium --with-deps
-      - run: node tests/test-nova.mjs && node tests/test-web.mjs
+      - run: node tests/test-nova.mjs && node tests/test-web.mjs && node tests/test-sidebar.mjs && node tests/test-tema.mjs && node tests/test-extras.mjs
   web:
     if: github.event.repository.name != 'nova'
     needs: tests
@@ -37,7 +37,7 @@ jobs:
           mkdir app && cp -r www app/ && cd app
           if [ -n "$GID" ]; then printf "window.GCFG={id:'%s',secret:'%s'}" "$GID" "$GSECRET" > www/config.js; fi
           echo "const {app,BrowserWindow}=require('electron');app.setAppUserModelId('com.nova.app');app.whenReady().then(()=>{const {session,shell}=require('electron');session.defaultSession.webRequest.onHeadersReceived({urls:['https://oauth2.googleapis.com/*']},(d,cb)=>{delete d.responseHeaders['access-control-allow-origin'];cb({responseHeaders:{...d.responseHeaders,'Access-Control-Allow-Origin':['*']}})});const w=new BrowserWindow({width:1000,height:720,autoHideMenuBar:true});w.webContents.setWindowOpenHandler(({url})=>{if(url.startsWith('https:'))shell.openExternal(url);return{action:'deny'}});w.loadFile('www/index.html')});app.on('window-all-closed',()=>app.quit())" > main.js
-          echo "{\"name\":\"$NAME\",\"version\":\"1.0.0\",\"main\":\"main.js\",\"build\":{\"appId\":\"com.nova.app\"}}" > package.json
+          echo "{\"name\":\"$NAME\",\"version\":\"1.0.0\",\"main\":\"main.js\",\"build\":{\"appId\":\"com.nova.app\",\"win\":{\"icon\":\"www/icon.ico\"}}}" > package.json
           npm i -D electron@latest electron-builder@latest
           npx electron-builder --win portable --publish never
           } 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
@@ -67,6 +67,7 @@ jobs:
           ID=$(echo "$NAME" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')
           echo "{\"appId\":\"com.nova.a$ID\",\"appName\":\"$NAME\",\"webDir\":\"www\"}" > capacitor.config.json
           npx cap add android
+          if [ -f www/icon.png ]; then for f in android/app/src/main/res/mipmap-*/ic_launcher*.png; do cp www/icon.png "$f"; done; rm -rf android/app/src/main/res/mipmap-anydpi-v26; fi
           sed -i 's#</manifest>#<uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/><queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries></manifest>#' android/app/src/main/AndroidManifest.xml
           sed -i "s/versionCode 1/versionCode $RUN/" android/app/build.gradle
           cd android && ./gradlew assembleDebug
