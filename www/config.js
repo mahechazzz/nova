@@ -1,0 +1,1 @@
+window.GCFG={id:'',secret:''}

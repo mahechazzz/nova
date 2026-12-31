@@ -19,12 +19,13 @@ jobs:
       - uses: actions/setup-node@v6
         with: {node-version: 24}
       - shell: bash
-        env: {NAME: "${{ github.event.repository.name }}"}
+        env: {NAME: "${{ github.event.repository.name }}", GID: "${{ secrets.GOOGLE_CLIENT_ID }}", GSECRET: "${{ secrets.GOOGLE_CLIENT_SECRET }}"}
         run: |
           set -eo pipefail
           {
           mkdir app && cp -r www app/ && cd app
-          echo "const {app,BrowserWindow}=require('electron');app.setAppUserModelId('com.nova.app');app.whenReady().then(()=>new BrowserWindow({width:1000,height:720,autoHideMenuBar:true}).loadFile('www/index.html'));app.on('window-all-closed',()=>app.quit())" > main.js
+          if [ -n "$GID" ]; then printf "window.GCFG={id:'%s',secret:'%s'}" "$GID" "$GSECRET" > www/config.js; fi
+          echo "const {app,BrowserWindow}=require('electron');app.setAppUserModelId('com.nova.app');app.whenReady().then(()=>{const {session,shell}=require('electron');session.defaultSession.webRequest.onHeadersReceived({urls:['https://oauth2.googleapis.com/*']},(d,cb)=>{delete d.responseHeaders['access-control-allow-origin'];cb({responseHeaders:{...d.responseHeaders,'Access-Control-Allow-Origin':['*']}})});const w=new BrowserWindow({width:1000,height:720,autoHideMenuBar:true});w.webContents.setWindowOpenHandler(({url})=>{if(url.startsWith('https:'))shell.openExternal(url);return{action:'deny'}});w.loadFile('www/index.html')});app.on('window-all-closed',()=>app.quit())" > main.js
           echo "{\"name\":\"$NAME\",\"version\":\"1.0.0\",\"main\":\"main.js\",\"build\":{\"appId\":\"com.nova.app\"}}" > package.json
           npm i -D electron@latest electron-builder@latest
           npx electron-builder --win portable --publish never
@@ -42,11 +43,12 @@ jobs:
         with: {node-version: 24}
       - uses: actions/setup-java@v5
         with: {distribution: temurin, java-version: "21"}
-      - env: {NAME: "${{ github.event.repository.name }}", KEYSTORE: "${{ secrets.KEYSTORE }}", RUN: "${{ github.run_number }}"}
+      - env: {NAME: "${{ github.event.repository.name }}", KEYSTORE: "${{ secrets.KEYSTORE }}", RUN: "${{ github.run_number }}", GID: "${{ secrets.GOOGLE_CLIENT_ID }}", GSECRET: "${{ secrets.GOOGLE_CLIENT_SECRET }}"}
         run: |
           set -eo pipefail
           {
           mkdir app && cp -r www app/ && cd app
+          if [ -n "$GID" ]; then printf "window.GCFG={id:'%s',secret:'%s'}" "$GID" "$GSECRET" > www/config.js; fi
           npm init -y
           npm i @capacitor/core@latest @capacitor/android@latest @capacitor/local-notifications@latest @capacitor/filesystem@latest @capacitor/share@latest @capacitor-community/text-to-speech@latest
           npm i -D @capacitor/cli@latest
